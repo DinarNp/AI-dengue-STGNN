@@ -1,0 +1,1130 @@
+{
+ "overall": [
+  {
+   "horizon": 1,
+   "method": "STGNN",
+   "targets": "all available",
+   "n": 57,
+   "MAE": 76.04692059232478,
+   "RMSE": 172.45218146969884,
+   "R2": 0.31789392168003117
+  },
+  {
+   "horizon": 1,
+   "method": "STGNN",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 48.299111325690085,
+   "RMSE": 75.60774186770487,
+   "R2": 0.610307385097124
+  },
+  {
+   "horizon": 1,
+   "method": "Persistence",
+   "targets": "all available",
+   "n": 57,
+   "MAE": 53.280701754385966,
+   "RMSE": 125.82980708432002,
+   "R2": 0.6368537228755173
+  },
+  {
+   "horizon": 1,
+   "method": "Persistence",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 27.70212765957447,
+   "RMSE": 50.444829775347934,
+   "R2": 0.8265305656402143
+  },
+  {
+   "horizon": 1,
+   "method": "Mean last 4 months",
+   "targets": "all available",
+   "n": 57,
+   "MAE": 73.9780701754386,
+   "RMSE": 151.33144827444858,
+   "R2": 0.4747417148200346
+  },
+  {
+   "horizon": 1,
+   "method": "Mean last 4 months",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 56.66489361702128,
+   "RMSE": 98.13599850272917,
+   "R2": 0.3434824623889309
+  },
+  {
+   "horizon": 1,
+   "method": "Same month last year",
+   "targets": "all available",
+   "n": 57,
+   "MAE": 105.33333333333333,
+   "RMSE": 205.40298431354955,
+   "R2": 0.03232831554139004
+  },
+  {
+   "horizon": 1,
+   "method": "Same month last year",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 75.82978723404256,
+   "RMSE": 118.87254035757724,
+   "R2": 0.0367195896774517
+  },
+  {
+   "horizon": 1,
+   "method": "Seasonal mean (mu)",
+   "targets": "all available",
+   "n": 57,
+   "MAE": 78.72368421052632,
+   "RMSE": 196.46786990118454,
+   "R2": 0.11468543773833151
+  },
+  {
+   "horizon": 1,
+   "method": "Seasonal mean (mu)",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 42.670212765957444,
+   "RMSE": 96.26219182248077,
+   "R2": 0.3683141731675017
+  },
+  {
+   "horizon": 2,
+   "method": "STGNN",
+   "targets": "all available",
+   "n": 52,
+   "MAE": 57.727963796028725,
+   "RMSE": 109.15953071847541,
+   "R2": 0.4808722868808657
+  },
+  {
+   "horizon": 2,
+   "method": "STGNN",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 48.81374872491715,
+   "RMSE": 76.62882196668573,
+   "R2": 0.5997107391192629
+  },
+  {
+   "horizon": 2,
+   "method": "Persistence",
+   "targets": "all available",
+   "n": 52,
+   "MAE": 60.80769230769231,
+   "RMSE": 127.323029520012,
+   "R2": 0.29373965652305534
+  },
+  {
+   "horizon": 2,
+   "method": "Persistence",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 59.04255319148936,
+   "RMSE": 127.16625070807481,
+   "R2": -0.10238520163646103
+  },
+  {
+   "horizon": 2,
+   "method": "Mean last 4 months",
+   "targets": "all available",
+   "n": 52,
+   "MAE": 76.21634615384616,
+   "RMSE": 131.91496842371896,
+   "R2": 0.24187808725351412
+  },
+  {
+   "horizon": 2,
+   "method": "Mean last 4 months",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 71.20212765957447,
+   "RMSE": 122.90564621831018,
+   "R2": -0.029753578478285414
+  },
+  {
+   "horizon": 2,
+   "method": "Same month last year",
+   "targets": "all available",
+   "n": 52,
+   "MAE": 84.17307692307692,
+   "RMSE": 145.55127301718483,
+   "R2": 0.07703993460798231
+  },
+  {
+   "horizon": 2,
+   "method": "Same month last year",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 75.82978723404256,
+   "RMSE": 118.87254035757724,
+   "R2": 0.0367195896774517
+  },
+  {
+   "horizon": 2,
+   "method": "Seasonal mean (mu)",
+   "targets": "all available",
+   "n": 52,
+   "MAE": 56.50961538461539,
+   "RMSE": 133.3069675454132,
+   "R2": 0.2257938935000966
+  },
+  {
+   "horizon": 2,
+   "method": "Seasonal mean (mu)",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 42.670212765957444,
+   "RMSE": 96.26219182248077,
+   "R2": 0.3683141731675017
+  },
+  {
+   "horizon": 3,
+   "method": "STGNN",
+   "targets": "all available",
+   "n": 47,
+   "MAE": 51.40516027491143,
+   "RMSE": 86.15238578311681,
+   "R2": 0.49403059342471245
+  },
+  {
+   "horizon": 3,
+   "method": "STGNN",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 51.40516027491143,
+   "RMSE": 86.15238578311681,
+   "R2": 0.49403059342471245
+  },
+  {
+   "horizon": 3,
+   "method": "Persistence",
+   "targets": "all available",
+   "n": 47,
+   "MAE": 72.02127659574468,
+   "RMSE": 146.15344603270236,
+   "R2": -0.45615551714394686
+  },
+  {
+   "horizon": 3,
+   "method": "Persistence",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 72.02127659574468,
+   "RMSE": 146.15344603270236,
+   "R2": -0.45615551714394686
+  },
+  {
+   "horizon": 3,
+   "method": "Mean last 4 months",
+   "targets": "all available",
+   "n": 47,
+   "MAE": 85.73404255319149,
+   "RMSE": 146.48137271746018,
+   "R2": -0.4626972438690409
+  },
+  {
+   "horizon": 3,
+   "method": "Mean last 4 months",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 85.73404255319149,
+   "RMSE": 146.48137271746018,
+   "R2": -0.4626972438690409
+  },
+  {
+   "horizon": 3,
+   "method": "Same month last year",
+   "targets": "all available",
+   "n": 47,
+   "MAE": 75.82978723404256,
+   "RMSE": 118.87254035757724,
+   "R2": 0.0367195896774517
+  },
+  {
+   "horizon": 3,
+   "method": "Same month last year",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 75.82978723404256,
+   "RMSE": 118.87254035757724,
+   "R2": 0.0367195896774517
+  },
+  {
+   "horizon": 3,
+   "method": "Seasonal mean (mu)",
+   "targets": "all available",
+   "n": 47,
+   "MAE": 42.670212765957444,
+   "RMSE": 96.26219182248077,
+   "R2": 0.3683141731675017
+  },
+  {
+   "horizon": 3,
+   "method": "Seasonal mean (mu)",
+   "targets": "2025-03..12 (same for all horizons)",
+   "n": 47,
+   "MAE": 42.670212765957444,
+   "RMSE": 96.26219182248077,
+   "R2": 0.3683141731675017
+  }
+ ],
+ "per_region": [
+  {
+   "horizon": 1,
+   "method": "STGNN",
+   "Region": "Bantul",
+   "n": 12,
+   "MAE": 44.71449406941732,
+   "RMSE": 49.543808404245844,
+   "R2": -0.6855546445985381
+  },
+  {
+   "horizon": 1,
+   "method": "STGNN",
+   "Region": "Gunung Kidul",
+   "n": 11,
+   "MAE": 73.67860811406916,
+   "RMSE": 104.59156880951386,
+   "R2": -0.07156603624024327
+  },
+  {
+   "horizon": 1,
+   "method": "STGNN",
+   "Region": "Kulon Progo",
+   "n": 12,
+   "MAE": 219.59060096740723,
+   "RMSE": 357.99610663436437,
+   "R2": -0.2689829236017425
+  },
+  {
+   "horizon": 1,
+   "method": "STGNN",
+   "Region": "Sleman",
+   "n": 10,
+   "MAE": 17.657382774353028,
+   "RMSE": 20.222049638969484,
+   "R2": 0.19476352473033676
+  },
+  {
+   "horizon": 1,
+   "method": "STGNN",
+   "Region": "Kota Yogyakarta",
+   "n": 12,
+   "MAE": 14.664568026860556,
+   "RMSE": 16.71760872400556,
+   "R2": -0.25127928267413946
+  },
+  {
+   "horizon": 1,
+   "method": "Persistence",
+   "Region": "Bantul",
+   "n": 12,
+   "MAE": 14.583333333333334,
+   "RMSE": 18.630172659783195,
+   "R2": 0.761659513590844
+  },
+  {
+   "horizon": 1,
+   "method": "Persistence",
+   "Region": "Gunung Kidul",
+   "n": 11,
+   "MAE": 60.09090909090909,
+   "RMSE": 108.4229932004529,
+   "R2": -0.151511741619605
+  },
+  {
+   "horizon": 1,
+   "method": "Persistence",
+   "Region": "Kulon Progo",
+   "n": 12,
+   "MAE": 160.91666666666666,
+   "RMSE": 252.2480591269898,
+   "R2": 0.369979272946905
+  },
+  {
+   "horizon": 1,
+   "method": "Persistence",
+   "Region": "Sleman",
+   "n": 10,
+   "MAE": 17.2,
+   "RMSE": 20.02997753368685,
+   "R2": 0.20998739760554497
+  },
+  {
+   "horizon": 1,
+   "method": "Persistence",
+   "Region": "Kota Yogyakarta",
+   "n": 12,
+   "MAE": 8.166666666666666,
+   "RMSE": 11.0,
+   "R2": 0.4582594907191493
+  },
+  {
+   "horizon": 1,
+   "method": "Mean last 4 months",
+   "Region": "Bantul",
+   "n": 12,
+   "MAE": 26.625,
+   "RMSE": 31.721936416303468,
+   "R2": 0.30899141630901283
+  },
+  {
+   "horizon": 1,
+   "method": "Mean last 4 months",
+   "Region": "Gunung Kidul",
+   "n": 11,
+   "MAE": 72.31818181818181,
+   "RMSE": 111.35181755466442,
+   "R2": -0.21456344554686257
+  },
+  {
+   "horizon": 1,
+   "method": "Mean last 4 months",
+   "Region": "Kulon Progo",
+   "n": 12,
+   "MAE": 230.16666666666666,
+   "RMSE": 309.422462689228,
+   "R2": 0.05201198324013112
+  },
+  {
+   "horizon": 1,
+   "method": "Mean last 4 months",
+   "Region": "Sleman",
+   "n": 10,
+   "MAE": 18.975,
+   "RMSE": 21.99247030235576,
+   "R2": 0.047596191713925595
+  },
+  {
+   "horizon": 1,
+   "method": "Mean last 4 months",
+   "Region": "Kota Yogyakarta",
+   "n": 12,
+   "MAE": 12.5,
+   "RMSE": 16.222733534559868,
+   "R2": -0.17829493517395756
+  },
+  {
+   "horizon": 1,
+   "method": "Same month last year",
+   "Region": "Bantul",
+   "n": 12,
+   "MAE": 39.166666666666664,
+   "RMSE": 54.881690936048976,
+   "R2": -1.0683261802575106
+  },
+  {
+   "horizon": 1,
+   "method": "Same month last year",
+   "Region": "Gunung Kidul",
+   "n": 11,
+   "MAE": 120.63636363636364,
+   "RMSE": 153.0481207748964,
+   "R2": -1.2944657984042274
+  },
+  {
+   "horizon": 1,
+   "method": "Same month last year",
+   "Region": "Kulon Progo",
+   "n": 12,
+   "MAE": 302.0,
+   "RMSE": 417.0783299733197,
+   "R2": -0.7224016097571175
+  },
+  {
+   "horizon": 1,
+   "method": "Same month last year",
+   "Region": "Sleman",
+   "n": 10,
+   "MAE": 39.0,
+   "RMSE": 43.055777777204305,
+   "R2": -2.65036231884058
+  },
+  {
+   "horizon": 1,
+   "method": "Same month last year",
+   "Region": "Kota Yogyakarta",
+   "n": 12,
+   "MAE": 16.083333333333332,
+   "RMSE": 20.52843556305903,
+   "R2": -0.8867642943755247
+  },
+  {
+   "horizon": 1,
+   "method": "Seasonal mean (mu)",
+   "Region": "Bantul",
+   "n": 12,
+   "MAE": 28.895833333333332,
+   "RMSE": 37.255802120833025,
+   "R2": 0.04687052932761082
+  },
+  {
+   "horizon": 1,
+   "method": "Seasonal mean (mu)",
+   "Region": "Gunung Kidul",
+   "n": 11,
+   "MAE": 46.13636363636363,
+   "RMSE": 101.90029663619951,
+   "R2": -0.017130042646753774
+  },
+  {
+   "horizon": 1,
+   "method": "Seasonal mean (mu)",
+   "Region": "Kulon Progo",
+   "n": 12,
+   "MAE": 278.3125,
+   "RMSE": 414.45666616064943,
+   "R2": -0.7008163786900812
+  },
+  {
+   "horizon": 1,
+   "method": "Seasonal mean (mu)",
+   "Region": "Sleman",
+   "n": 10,
+   "MAE": 14.9,
+   "RMSE": 20.787616505987405,
+   "R2": 0.14909223377441705
+  },
+  {
+   "horizon": 1,
+   "method": "Seasonal mean (mu)",
+   "Region": "Kota Yogyakarta",
+   "n": 12,
+   "MAE": 12.020833333333334,
+   "RMSE": 17.53345017388192,
+   "R2": -0.37638746385598365
+  },
+  {
+   "horizon": 2,
+   "method": "STGNN",
+   "Region": "Bantul",
+   "n": 11,
+   "MAE": 42.934639323841445,
+   "RMSE": 47.6720009898474,
+   "R2": -1.86140747417845
+  },
+  {
+   "horizon": 2,
+   "method": "STGNN",
+   "Region": "Gunung Kidul",
+   "n": 10,
+   "MAE": 54.90720157623291,
+   "RMSE": 67.31405496042606,
+   "R2": -1.4104467979291848
+  },
+  {
+   "horizon": 2,
+   "method": "STGNN",
+   "Region": "Kulon Progo",
+   "n": 11,
+   "MAE": 150.83088406649503,
+   "RMSE": 222.109846841847,
+   "R2": -0.1314678573919814
+  },
+  {
+   "horizon": 2,
+   "method": "STGNN",
+   "Region": "Sleman",
+   "n": 9,
+   "MAE": 19.256591796875,
+   "RMSE": 21.218318245585536,
+   "R2": -0.24794946830630327
+  },
+  {
+   "horizon": 2,
+   "method": "STGNN",
+   "Region": "Kota Yogyakarta",
+   "n": 11,
+   "MAE": 13.459274378689853,
+   "RMSE": 15.369832450795773,
+   "R2": -0.906619643638588
+  },
+  {
+   "horizon": 2,
+   "method": "Persistence",
+   "Region": "Bantul",
+   "n": 11,
+   "MAE": 21.0,
+   "RMSE": 27.9528824339036,
+   "R2": 0.016201535868139882
+  },
+  {
+   "horizon": 2,
+   "method": "Persistence",
+   "Region": "Gunung Kidul",
+   "n": 10,
+   "MAE": 57.6,
+   "RMSE": 100.57832768544127,
+   "R2": -4.381394928210829
+  },
+  {
+   "horizon": 2,
+   "method": "Persistence",
+   "Region": "Kulon Progo",
+   "n": 11,
+   "MAE": 188.45454545454547,
+   "RMSE": 256.9865578373525,
+   "R2": -0.5147027380714995
+  },
+  {
+   "horizon": 2,
+   "method": "Persistence",
+   "Region": "Sleman",
+   "n": 9,
+   "MAE": 16.333333333333332,
+   "RMSE": 20.861980304425135,
+   "R2": -0.20638559989049332
+  },
+  {
+   "horizon": 2,
+   "method": "Persistence",
+   "Region": "Kota Yogyakarta",
+   "n": 11,
+   "MAE": 12.272727272727273,
+   "RMSE": 16.08217533906292,
+   "R2": -1.087446638207044
+  },
+  {
+   "horizon": 2,
+   "method": "Mean last 4 months",
+   "Region": "Bantul",
+   "n": 11,
+   "MAE": 32.11363636363637,
+   "RMSE": 33.59628293833601,
+   "R2": -0.42113522611392096
+  },
+  {
+   "horizon": 2,
+   "method": "Mean last 4 months",
+   "Region": "Gunung Kidul",
+   "n": 10,
+   "MAE": 67.975,
+   "RMSE": 78.48913141320905,
+   "R2": -2.2772161814225904
+  },
+  {
+   "horizon": 2,
+   "method": "Mean last 4 months",
+   "Region": "Kulon Progo",
+   "n": 11,
+   "MAE": 237.36363636363637,
+   "RMSE": 273.729067277714,
+   "R2": -0.7184956254013697
+  },
+  {
+   "horizon": 2,
+   "method": "Mean last 4 months",
+   "Region": "Sleman",
+   "n": 9,
+   "MAE": 20.11111111111111,
+   "RMSE": 21.82410746552231,
+   "R2": -0.32022534391896507
+  },
+  {
+   "horizon": 2,
+   "method": "Mean last 4 months",
+   "Region": "Kota Yogyakarta",
+   "n": 11,
+   "MAE": 12.568181818181818,
+   "RMSE": 14.677015116408128,
+   "R2": -0.7386064234258274
+  },
+  {
+   "horizon": 2,
+   "method": "Same month last year",
+   "Region": "Bantul",
+   "n": 11,
+   "MAE": 31.545454545454547,
+   "RMSE": 43.7087467843056,
+   "R2": -1.4054129986888935
+  },
+  {
+   "horizon": 2,
+   "method": "Same month last year",
+   "Region": "Gunung Kidul",
+   "n": 10,
+   "MAE": 101.2,
+   "RMSE": 125.87136290673904,
+   "R2": -7.428298604646214
+  },
+  {
+   "horizon": 2,
+   "method": "Same month last year",
+   "Region": "Kulon Progo",
+   "n": 11,
+   "MAE": 230.54545454545453,
+   "RMSE": 286.62741098379394,
+   "R2": -0.8842652440896763
+  },
+  {
+   "horizon": 2,
+   "method": "Same month last year",
+   "Region": "Sleman",
+   "n": 9,
+   "MAE": 37.333333333333336,
+   "RMSE": 41.66266647464823,
+   "R2": -3.8113749914448016
+  },
+  {
+   "horizon": 2,
+   "method": "Same month last year",
+   "Region": "Kota Yogyakarta",
+   "n": 11,
+   "MAE": 13.272727272727273,
+   "RMSE": 16.090652283518246,
+   "R2": -1.089647812166489
+  },
+  {
+   "horizon": 2,
+   "method": "Seasonal mean (mu)",
+   "Region": "Bantul",
+   "n": 11,
+   "MAE": 24.522727272727273,
+   "RMSE": 31.22781030369623,
+   "R2": -0.22782369253501522
+  },
+  {
+   "horizon": 2,
+   "method": "Seasonal mean (mu)",
+   "Region": "Gunung Kidul",
+   "n": 10,
+   "MAE": 18.875,
+   "RMSE": 35.52296792217677,
+   "R2": 0.3287187268926116
+  },
+  {
+   "horizon": 2,
+   "method": "Seasonal mean (mu)",
+   "Region": "Kulon Progo",
+   "n": 11,
+   "MAE": 205.45454545454547,
+   "RMSE": 285.31193057296554,
+   "R2": -0.8670092115069818
+  },
+  {
+   "horizon": 2,
+   "method": "Seasonal mean (mu)",
+   "Region": "Sleman",
+   "n": 9,
+   "MAE": 12.88888888888889,
+   "RMSE": 18.950960104672504,
+   "R2": 0.004508589418931064
+  },
+  {
+   "horizon": 2,
+   "method": "Seasonal mean (mu)",
+   "Region": "Kota Yogyakarta",
+   "n": 11,
+   "MAE": 9.454545454545455,
+   "RMSE": 13.714623913578858,
+   "R2": -0.5180763073639276
+  },
+  {
+   "horizon": 3,
+   "method": "STGNN",
+   "Region": "Bantul",
+   "n": 10,
+   "MAE": 45.239556884765626,
+   "RMSE": 51.82321846397536,
+   "R2": -4.156671285046211
+  },
+  {
+   "horizon": 3,
+   "method": "STGNN",
+   "Region": "Gunung Kidul",
+   "n": 9,
+   "MAE": 50.85571691724989,
+   "RMSE": 68.89972008483278,
+   "R2": -7.244797925494941
+  },
+  {
+   "horizon": 3,
+   "method": "STGNN",
+   "Region": "Kulon Progo",
+   "n": 10,
+   "MAE": 121.59144439697266,
+   "RMSE": 165.34871462370793,
+   "R2": -0.19120836313347422
+  },
+  {
+   "horizon": 3,
+   "method": "STGNN",
+   "Region": "Sleman",
+   "n": 8,
+   "MAE": 20.993781089782715,
+   "RMSE": 21.93056028075601,
+   "R2": -1.068599889152142
+  },
+  {
+   "horizon": 3,
+   "method": "STGNN",
+   "Region": "Kota Yogyakarta",
+   "n": 10,
+   "MAE": 12.208081912994384,
+   "RMSE": 14.192975154172132,
+   "R2": -2.980251802547865
+  },
+  {
+   "horizon": 3,
+   "method": "Persistence",
+   "Region": "Bantul",
+   "n": 10,
+   "MAE": 31.0,
+   "RMSE": 35.75192302520244,
+   "R2": -1.454253950576986
+  },
+  {
+   "horizon": 3,
+   "method": "Persistence",
+   "Region": "Gunung Kidul",
+   "n": 9,
+   "MAE": 64.11111111111111,
+   "RMSE": 109.52675979463243,
+   "R2": -19.834619837900423
+  },
+  {
+   "horizon": 3,
+   "method": "Persistence",
+   "Region": "Kulon Progo",
+   "n": 10,
+   "MAE": 218.9,
+   "RMSE": 295.9170491877749,
+   "R2": -2.8152768973036797
+  },
+  {
+   "horizon": 3,
+   "method": "Persistence",
+   "Region": "Sleman",
+   "n": 8,
+   "MAE": 22.0,
+   "RMSE": 23.680160472429236,
+   "R2": -1.4118279569892471
+  },
+  {
+   "horizon": 3,
+   "method": "Persistence",
+   "Region": "Kota Yogyakarta",
+   "n": 10,
+   "MAE": 13.3,
+   "RMSE": 17.484278652549552,
+   "R2": -5.040308239478364
+  },
+  {
+   "horizon": 3,
+   "method": "Mean last 4 months",
+   "Region": "Bantul",
+   "n": 10,
+   "MAE": 36.875,
+   "RMSE": 40.52136781995396,
+   "R2": -2.152745242986886
+  },
+  {
+   "horizon": 3,
+   "method": "Mean last 4 months",
+   "Region": "Gunung Kidul",
+   "n": 9,
+   "MAE": 71.86111111111111,
+   "RMSE": 84.78792989309007,
+   "R2": -11.48570773832497
+  },
+  {
+   "horizon": 3,
+   "method": "Mean last 4 months",
+   "Region": "Kulon Progo",
+   "n": 10,
+   "MAE": 271.7,
+   "RMSE": 303.4977965323636,
+   "R2": -3.0132588506708666
+  },
+  {
+   "horizon": 3,
+   "method": "Mean last 4 months",
+   "Region": "Sleman",
+   "n": 8,
+   "MAE": 21.78125,
+   "RMSE": 23.785664012173385,
+   "R2": -1.4333669354838712
+  },
+  {
+   "horizon": 3,
+   "method": "Mean last 4 months",
+   "Region": "Kota Yogyakarta",
+   "n": 10,
+   "MAE": 12.275,
+   "RMSE": 13.08935636309135,
+   "R2": -2.3853240466311005
+  },
+  {
+   "horizon": 3,
+   "method": "Same month last year",
+   "Region": "Bantul",
+   "n": 10,
+   "MAE": 28.2,
+   "RMSE": 40.97560249709576,
+   "R2": -2.223824427334345
+  },
+  {
+   "horizon": 3,
+   "method": "Same month last year",
+   "Region": "Gunung Kidul",
+   "n": 9,
+   "MAE": 109.44444444444444,
+   "RMSE": 132.37446883746125,
+   "R2": -29.433616364338093
+  },
+  {
+   "horizon": 3,
+   "method": "Same month last year",
+   "Region": "Kulon Progo",
+   "n": 10,
+   "MAE": 188.0,
+   "RMSE": 217.57113779175765,
+   "R2": -1.0624748111791527
+  },
+  {
+   "horizon": 3,
+   "method": "Same month last year",
+   "Region": "Sleman",
+   "n": 8,
+   "MAE": 37.125,
+   "RMSE": 41.98362776130715,
+   "R2": -6.581182795698925
+  },
+  {
+   "horizon": 3,
+   "method": "Same month last year",
+   "Region": "Kota Yogyakarta",
+   "n": 10,
+   "MAE": 12.0,
+   "RMSE": 14.737706741552431,
+   "R2": -3.2916419679905156
+  },
+  {
+   "horizon": 3,
+   "method": "Seasonal mean (mu)",
+   "Region": "Bantul",
+   "n": 10,
+   "MAE": 21.175,
+   "RMSE": 27.134733276743297,
+   "R2": -0.4137473358806476
+  },
+  {
+   "horizon": 3,
+   "method": "Seasonal mean (mu)",
+   "Region": "Gunung Kidul",
+   "n": 9,
+   "MAE": 9.027777777777779,
+   "RMSE": 10.865656906050365,
+   "R2": 0.7949512736395214
+  },
+  {
+   "horizon": 3,
+   "method": "Seasonal mean (mu)",
+   "Region": "Kulon Progo",
+   "n": 10,
+   "MAE": 157.425,
+   "RMSE": 206.1986451216399,
+   "R2": -0.8524978051686916
+  },
+  {
+   "horizon": 3,
+   "method": "Seasonal mean (mu)",
+   "Region": "Sleman",
+   "n": 8,
+   "MAE": 8.8125,
+   "RMSE": 12.05197079319395,
+   "R2": 0.37526881720430105
+  },
+  {
+   "horizon": 3,
+   "method": "Seasonal mean (mu)",
+   "Region": "Kota Yogyakarta",
+   "n": 10,
+   "MAE": 6.775,
+   "RMSE": 8.688713943962018,
+   "R2": -0.4916765461371271
+  }
+ ],
+ "alerts": [
+  {
+   "horizon": 1,
+   "method": "STGNN",
+   "actual alerts": 12,
+   "hit": 7,
+   "missed": 5,
+   "false alarm": 11,
+   "correct no-alert": 34,
+   "sensitivity": 0.5833333333333334,
+   "accuracy": 0.7192982456140351
+  },
+  {
+   "horizon": 1,
+   "method": "Persistence",
+   "actual alerts": 12,
+   "hit": 9,
+   "missed": 3,
+   "false alarm": 7,
+   "correct no-alert": 38,
+   "sensitivity": 0.75,
+   "accuracy": 0.8245614035087719
+  },
+  {
+   "horizon": 1,
+   "method": "Mean last 4 months",
+   "actual alerts": 12,
+   "hit": 9,
+   "missed": 3,
+   "false alarm": 14,
+   "correct no-alert": 31,
+   "sensitivity": 0.75,
+   "accuracy": 0.7017543859649122
+  },
+  {
+   "horizon": 1,
+   "method": "Same month last year",
+   "actual alerts": 12,
+   "hit": 3,
+   "missed": 9,
+   "false alarm": 29,
+   "correct no-alert": 16,
+   "sensitivity": 0.25,
+   "accuracy": 0.3333333333333333
+  },
+  {
+   "horizon": 1,
+   "method": "Seasonal mean (mu)",
+   "actual alerts": 12,
+   "hit": 0,
+   "missed": 12,
+   "false alarm": 0,
+   "correct no-alert": 45,
+   "sensitivity": 0.0,
+   "accuracy": 0.7894736842105263
+  },
+  {
+   "horizon": 2,
+   "method": "STGNN",
+   "actual alerts": 8,
+   "hit": 7,
+   "missed": 1,
+   "false alarm": 12,
+   "correct no-alert": 32,
+   "sensitivity": 0.875,
+   "accuracy": 0.75
+  },
+  {
+   "horizon": 2,
+   "method": "Persistence",
+   "actual alerts": 8,
+   "hit": 7,
+   "missed": 1,
+   "false alarm": 14,
+   "correct no-alert": 30,
+   "sensitivity": 0.875,
+   "accuracy": 0.7115384615384616
+  },
+  {
+   "horizon": 2,
+   "method": "Mean last 4 months",
+   "actual alerts": 8,
+   "hit": 6,
+   "missed": 2,
+   "false alarm": 14,
+   "correct no-alert": 30,
+   "sensitivity": 0.75,
+   "accuracy": 0.6923076923076923
+  },
+  {
+   "horizon": 2,
+   "method": "Same month last year",
+   "actual alerts": 8,
+   "hit": 3,
+   "missed": 5,
+   "false alarm": 29,
+   "correct no-alert": 15,
+   "sensitivity": 0.375,
+   "accuracy": 0.34615384615384615
+  },
+  {
+   "horizon": 2,
+   "method": "Seasonal mean (mu)",
+   "actual alerts": 8,
+   "hit": 0,
+   "missed": 8,
+   "false alarm": 0,
+   "correct no-alert": 44,
+   "sensitivity": 0.0,
+   "accuracy": 0.8461538461538461
+  },
+  {
+   "horizon": 3,
+   "method": "STGNN",
+   "actual alerts": 4,
+   "hit": 2,
+   "missed": 2,
+   "false alarm": 12,
+   "correct no-alert": 31,
+   "sensitivity": 0.5,
+   "accuracy": 0.7021276595744681
+  },
+  {
+   "horizon": 3,
+   "method": "Persistence",
+   "actual alerts": 4,
+   "hit": 3,
+   "missed": 1,
+   "false alarm": 16,
+   "correct no-alert": 27,
+   "sensitivity": 0.75,
+   "accuracy": 0.6382978723404256
+  },
+  {
+   "horizon": 3,
+   "method": "Mean last 4 months",
+   "actual alerts": 4,
+   "hit": 4,
+   "missed": 0,
+   "false alarm": 21,
+   "correct no-alert": 22,
+   "sensitivity": 1.0,
+   "accuracy": 0.5531914893617021
+  },
+  {
+   "horizon": 3,
+   "method": "Same month last year",
+   "actual alerts": 4,
+   "hit": 2,
+   "missed": 2,
+   "false alarm": 28,
+   "correct no-alert": 15,
+   "sensitivity": 0.5,
+   "accuracy": 0.3617021276595745
+  },
+  {
+   "horizon": 3,
+   "method": "Seasonal mean (mu)",
+   "actual alerts": 4,
+   "hit": 0,
+   "missed": 4,
+   "false alarm": 0,
+   "correct no-alert": 43,
+   "sensitivity": 0.0,
+   "accuracy": 0.9148936170212766
+  }
+ ],
+ "validation": {
+  "mae": 44.347301165262856,
+  "rmse": 85.08779819142384,
+  "r2": 0.5692698255891626
+ },
+ "best_epochs": [
+  79,
+  8,
+  4,
+  15,
+  109
+ ]
+}

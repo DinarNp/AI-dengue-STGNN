@@ -230,43 +230,13 @@
         <div class="alert-text">
           <div class="alert-title">{{ t('page.data_management.ndvi_info') }}</div>
           {{ t('page.data_management.ndvi_info_desc1') }}
-          <strong>NASA NEO</strong> (<code>MOD_NDVI_16_YYYY-MM-DD.TIFF</code>).
-          {{ t('page.data_management.ndvi_info_desc2') }}
-        </div>
-      </div>
-
-      <!-- How It Works (full width, above upload form) -->
-      <div style="margin-bottom:20px;">
-        <h6 style="font-weight:600;margin-bottom:12px;">{{ t('page.data_management.how_it_works') }}</h6>
-        <div style="display:flex;gap:24px;flex-wrap:wrap;">
-          <div style="display:flex;gap:12px;align-items:flex-start;flex:1;min-width:180px;">
-            <div style="min-width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;">1</div>
-            <div>
-              <div style="font-weight:600;font-size:13px;">{{ t('page.data_management.ndvi_step1_title') }}</div>
-              <div style="font-size:12px;color:var(--text-muted);">{{ t('page.data_management.ndvi_step1_desc1') }} <code>https://neo.gsfc.nasa.gov/ <br> archive/geotiff/MOD_NDVI_16/</code> {{ t('page.data_management.ndvi_step1_desc2') }}</div>
-            </div>
-          </div>
-          <div style="display:flex;gap:12px;align-items:flex-start;flex:1;min-width:180px;">
-            <div style="min-width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;">2</div>
-            <div>
-              <div style="font-weight:600;font-size:13px;">{{ t('page.data_management.ndvi_step2_title') }}</div>
-              <div style="font-size:12px;color:var(--text-muted);">{{ t('page.data_management.ndvi_step2_desc') }}</div>
-            </div>
-          </div>
-          <div style="display:flex;gap:12px;align-items:flex-start;flex:1;min-width:180px;">
-            <div style="min-width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;">3</div>
-            <div>
-              <div style="font-weight:600;font-size:13px;">{{ t('page.data_management.ndvi_step3_title') }}</div>
-              <div style="font-size:12px;color:var(--text-muted);">{{ t('page.data_management.ndvi_step3_desc') }}</div>
-            </div>
-          </div>
         </div>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
-        <!-- Upload Form -->
+        <!-- Fetch Form -->
         <div>
-          <h6 style="font-weight:600;margin-bottom:16px;">{{ t('page.data_management.upload_geotiff') }}</h6>
+          <h6 style="font-weight:600;margin-bottom:16px;">{{ t('page.data_management.fetch_ndvi_title') }}</h6>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
             <div class="form-group" style="margin-bottom:0;">
@@ -284,30 +254,8 @@
             </div>
           </div>
 
-          <div class="form-group">
-            <label class="form-label">
-              <i class="fas fa-file-upload" style="color:var(--primary);margin-right:4px;"></i>
-              {{ t('page.data_management.file1') }}
-            </label>
-            <input type="file" id="ndviFile1" class="form-control" accept=".tif,.tiff">
-            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
-              e.g. <code>MOD_NDVI_16_2024-01-01.TIFF</code>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">
-              <i class="fas fa-file-upload" style="color:var(--primary);margin-right:4px;"></i>
-              {{ t('page.data_management.file2') }}
-            </label>
-            <input type="file" id="ndviFile2" class="form-control" accept=".tif,.tiff">
-            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
-              e.g. <code>MOD_NDVI_16_2024-01-17.TIFF</code>
-            </div>
-          </div>
-
-          <button class="btn btn-primary" onclick="uploadNDVI()" id="ndviUploadBtn">
-            <i class="fas fa-satellite-dish"></i> {{ t('page.data_management.upload_process') }}
+          <button class="btn btn-primary" onclick="fetchNDVI()" id="ndviFetchBtn">
+            <i class="fas fa-satellite-dish"></i> {{ t('page.data_management.fetch_ndvi_btn') }}
           </button>
           <div id="ndviResult" class="mt-12"></div>
         </div>
@@ -531,10 +479,11 @@ function fetchClimateData() {
   .then(function(data) {
     hideLoader();
     setButtonLoading(btn, false);
-    showToast(`Success: ${data.success} regencies fetched, ${data.failed} failed`, 'success', 'Climate Fetch Complete');
+    showToast(`Success: ${data.success} regencies fetched, ${data.failed} failed`, data.failed ? 'warning' : 'success', 'Climate Fetch Complete');
+    const errs = (data.errors && data.errors.length) ? '<br>' + data.errors.join('<br>') : '';
     document.getElementById('climateResult').innerHTML =
-      `<div class="alert-box success"><i class="fas fa-check-circle alert-icon"></i>
-       <div class="alert-text">Fetched ${data.success} regencies. Failed: ${data.failed}</div></div>`;
+      `<div class="alert-box ${data.failed ? 'warning' : 'success'}"><i class="fas fa-check-circle alert-icon"></i>
+       <div class="alert-text">Fetched ${data.success} regencies from NASA POWER. Failed: ${data.failed}${errs}</div></div>`;
   })
   .catch(function(err) {
     hideLoader();
@@ -543,56 +492,44 @@ function fetchClimateData() {
   });
 }
 
-function uploadNDVI() {
+function fetchNDVI() {
   const year   = document.getElementById('ndviYear').value;
   const month  = document.getElementById('ndviMonth').value;
-  const file1  = document.getElementById('ndviFile1').files[0];
-  const file2  = document.getElementById('ndviFile2').files[0];
   const result = document.getElementById('ndviResult');
 
   if (!year || !month) {
     result.innerHTML = '<div class="alert-box warning mt-12"><i class="fas fa-exclamation-triangle alert-icon"></i><div class="alert-text">Please select year and month.</div></div>';
     return;
   }
-  if (!file1 || !file2) {
-    result.innerHTML = '<div class="alert-box warning mt-12"><i class="fas fa-exclamation-triangle alert-icon"></i><div class="alert-text">Please select both GeoTIFF files.</div></div>';
-    return;
-  }
 
-  const btn = document.getElementById('ndviUploadBtn');
-  setButtonLoading(btn, true, 'Processing...');
-  showLoader('Processing NDVI Files', 'Extracting NDVI values per regency — this may take a moment...');
+  const btn = document.getElementById('ndviFetchBtn');
+  setButtonLoading(btn, true, 'Fetching...');
+  showLoader('Fetching NDVI from Google Earth Engine', 'This may take a minute...');
   result.innerHTML = '';
 
-  const formData = new FormData();
-  formData.append('file1', file1);
-  formData.append('file2', file2);
-  formData.append('year', year);
-  formData.append('month', month);
-
-  fetch('/admin/data/ndvi/upload', {
+  fetch('/admin/data/ndvi/fetch', {
     method: 'POST',
-    body: formData
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ year: parseInt(year), month: parseInt(month) })
   })
   .then(function(r) { return r.json(); })
   .then(function(data) {
     hideLoader();
     setButtonLoading(btn, false);
-    if (data.errors && data.errors.length > 0 && data.success === 0) {
-      result.innerHTML = '<div class="alert-box danger mt-12"><i class="fas fa-exclamation-circle alert-icon"></i><div class="alert-text">' + (data.errors[0] || 'Processing failed') + '</div></div>';
-      showToast('NDVI processing failed', 'danger', 'Error');
+    const saved = (data.success || 0) + (data.imputed || 0);
+    if (saved === 0) {
+      result.innerHTML = '<div class="alert-box danger mt-12"><i class="fas fa-exclamation-circle alert-icon"></i><div class="alert-text">' + ((data.errors && data.errors[0]) || 'No NDVI saved') + '</div></div>';
+      showToast('NDVI fetch failed', 'danger', 'Error');
     } else {
-      result.innerHTML = '<div class="alert-box success mt-12"><i class="fas fa-check-circle alert-icon"></i><div class="alert-text">Processed ' + data.success + ' regencies successfully.' + (data.failed > 0 ? ' Failed: ' + data.failed + '.' : '') + '</div></div>';
-      showToast('NDVI data saved for ' + data.success + ' regencies', 'success', 'NDVI Processed');
-      document.getElementById('ndviFile1').value = '';
-      document.getElementById('ndviFile2').value = '';
+      result.innerHTML = '<div class="alert-box success mt-12"><i class="fas fa-check-circle alert-icon"></i><div class="alert-text">Saved NDVI for ' + saved + ' regencies' + (data.imputed ? ' (' + data.imputed + ' filled from the latest value: no clear pixels)' : '') + '.' + (data.failed > 0 ? ' Failed: ' + data.failed + '.' : '') + '</div></div>';
+      showToast('NDVI saved for ' + saved + ' regencies', 'success', 'NDVI Fetched');
     }
   })
   .catch(function(err) {
     hideLoader();
     setButtonLoading(btn, false);
     result.innerHTML = '<div class="alert-box danger mt-12"><i class="fas fa-exclamation-circle alert-icon"></i><div class="alert-text">Request failed: ' + err + '</div></div>';
-    showToast('Upload failed', 'danger', 'Error');
+    showToast('Fetch failed', 'danger', 'Error');
   });
 }
 

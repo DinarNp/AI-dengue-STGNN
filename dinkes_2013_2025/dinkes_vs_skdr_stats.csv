@@ -1,0 +1,4 @@
+Region,months,DINKES_mean,SKDR_mean,SKDR_minus_DINKES_mean,mean_abs_diff,SKDR_over_DINKES_total,months_equal,months_SKDR_higher,months_DINKES_higher,pearson_r,spearman_rho,corr_SKDR_lead1,corr_SKDR_lag1,wilcoxon_p
+Gunung Kidul,59,63.5593,47.3051,-16.2542,23.2373,0.7443,1,11,47,0.9336,0.9088,0.7269,0.8023,0.0
+Sleman,58,31.3276,87.3276,56.0,58.2069,2.7876,0,54,4,0.7575,0.6162,0.6311,0.6391,0.0
+Kota Yogyakarta,60,14.7333,14.7167,-0.0167,5.95,0.9989,1,32,27,0.7738,0.7261,0.5089,0.563,0.6584

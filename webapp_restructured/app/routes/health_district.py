@@ -2,10 +2,11 @@
 District Health Office Routes
 Routes for district health office users
 """
-from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for
+from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for, current_app
 from flask_login import current_user
 from datetime import datetime
 
+from ..services.trend import attach_predictions
 from ..models import db, Regency, DengueCase, Prediction, ClimateData, NDVIData
 from ..services.auth import health_district_required, check_regency_access
 from ..i18n import get_lang, make_t
@@ -30,10 +31,10 @@ def dashboard():
 
     current_year = datetime.now().year
 
-    # Last 24 months of actual cases
+    # Last TREND_ACTUAL_MONTHS months of actual cases
     recent_cases = DengueCase.query.filter_by(
         regency_id=regency.id
-    ).order_by(DengueCase.year.desc(), DengueCase.month.desc()).limit(24).all()
+    ).order_by(DengueCase.year.desc(), DengueCase.month.desc()).limit(current_app.config.get('TREND_ACTUAL_MONTHS', 12)).all()
 
     # Latest prediction (for stat card)
     latest_prediction = Prediction.query.filter_by(
@@ -70,7 +71,7 @@ def dashboard():
     forecast_months = []
     prediction_trend = []
     py, pm = latest_year, latest_month
-    for _ in range(3):
+    for _ in range(current_app.config.get('FORECAST_MONTHS', 12)):
         pm += 1
         if pm > 12:
             pm = 1
@@ -125,7 +126,7 @@ def dashboard():
                          recent_cases=recent_cases,
                          latest_prediction=latest_prediction,
                          total_cases_this_year=total_cases_this_year,
-                         monthly_trend=monthly_trend,
+                         monthly_trend=attach_predictions(regency.id, monthly_trend),
                          prediction_trend=prediction_trend,
                          threshold_trend=threshold_trend,
                          forecast_months=forecast_months,
@@ -281,7 +282,7 @@ def view_risk_monitor():
     # Build 3 forecast month entries
     forecast_months = []
     py, pm = latest_year, latest_month
-    for _ in range(3):
+    for _ in range(current_app.config.get('FORECAST_MONTHS', 12)):
         pm += 1
         if pm > 12:
             pm = 1
@@ -393,6 +394,10 @@ def view_risk_monitor():
             'regional_analysis': regional,
         })
 
+    # All forecast months for the chart and summary table; the first few for the cards and badge
+    forecast_table_months = forecast_months
+    forecast_months = forecast_months[:current_app.config.get('FORECAST_CARD_MONTHS', 3)]
+
     risk_counts = {'alert': 0, 'no_alert': 0}
     for fm in forecast_months:
         if fm['prediction']:
@@ -401,22 +406,22 @@ def view_risk_monitor():
 
     import numpy as _np
 
-    # Last 24 months actual trend (oldest → newest)
+    # Last TREND_ACTUAL_MONTHS months actual trend (oldest → newest)
     recent_cases = DengueCase.query.filter_by(
         regency_id=regency.id
-    ).order_by(DengueCase.year.desc(), DengueCase.month.desc()).limit(24).all()
+    ).order_by(DengueCase.year.desc(), DengueCase.month.desc()).limit(current_app.config.get('TREND_ACTUAL_MONTHS', 12)).all()
     monthly_trend = [
         {'month': f"{c.year}-{c.month:02d}", 'cases': c.cases}
         for c in reversed(recent_cases)
     ]
 
-    # 3 predicted months for the chart
+    # All predicted months for the chart
     prediction_trend = [
         {
             'month': f"{fm['year']}-{fm['month']:02d}",
             'cases': round(float(fm['prediction'].predicted_cases), 1) if fm['prediction'] else None
         }
-        for fm in forecast_months
+        for fm in forecast_table_months
     ]
 
     # Threshold (mean + 1.25 SD) for every chart month (historical + forecast)
@@ -441,7 +446,7 @@ def view_risk_monitor():
             threshold_trend.append(round(float(vals[0]), 1))
         else:
             threshold_trend.append(None)
-    for fm in forecast_months:
+    for fm in forecast_table_months:
         pred = fm['prediction']
         if pred and pred.alert_threshold is not None:
             threshold_trend.append(round(float(pred.alert_threshold), 1))
@@ -451,10 +456,11 @@ def view_risk_monitor():
     return render_template('health_district/risk_monitor.html',
                            regency=regency,
                            forecast_months=forecast_months,
+                           forecast_table_months=forecast_table_months,
                            risk_counts=risk_counts,
                            latest_year=latest_year,
                            latest_month=latest_month,
-                           monthly_trend=monthly_trend,
+                           monthly_trend=attach_predictions(regency.id, monthly_trend),
                            prediction_trend=prediction_trend,
                            threshold_trend=threshold_trend)
 

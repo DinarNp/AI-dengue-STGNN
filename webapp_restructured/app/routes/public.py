@@ -2,10 +2,11 @@
 Public Routes
 Routes accessible to all users (including non-authenticated)
 """
-from flask import Blueprint, render_template, request, jsonify
+from flask import Blueprint, render_template, request, jsonify, current_app
 from datetime import datetime
 from sqlalchemy import func
 
+from ..services.trend import attach_predictions
 from ..models import db, Regency, DengueCase, Prediction, ClimateData, NDVIData
 from ..i18n import get_lang, make_t
 from ..services.auth import login_required
@@ -63,10 +64,10 @@ def dashboard():
             DengueCase.year == current_year
         ).scalar() or 0
 
-        # Last 6 months of actual cases
+        # Last TREND_ACTUAL_MONTHS months of actual cases
         trend = DengueCase.query.filter_by(
             regency_id=regency.id
-        ).order_by(DengueCase.year.desc(), DengueCase.month.desc()).limit(6).all()
+        ).order_by(DengueCase.year.desc(), DengueCase.month.desc()).limit(current_app.config.get('TREND_ACTUAL_MONTHS', 12)).all()
 
         trend_data = [{'month': f"{c.year}-{c.month:02d}", 'cases': c.cases}
                       for c in reversed(trend)]
@@ -81,7 +82,7 @@ def dashboard():
         prediction_trend = []
         risk_counts = {'alert': 0, 'no_alert': 0}
         py, pm = base_y, base_m
-        for _ in range(3):
+        for _ in range(current_app.config.get('FORECAST_MONTHS', 12)):
             pm += 1
             if pm > 12:
                 pm = 1; py += 1
@@ -95,9 +96,10 @@ def dashboard():
                 'month': f"{py}-{pm:02d}",
                 'cases': round(float(pred.predicted_cases), 1) if pred else None,
             })
-            if pred:
+            if pred and len(forecast_months) <= current_app.config.get('FORECAST_CARD_MONTHS', 3):  # badge: card months only
                 rl = pred.risk_level
                 risk_counts[rl] = risk_counts.get(rl, 0) + 1
+        forecast_months = forecast_months[:current_app.config.get('FORECAST_CARD_MONTHS', 3)]
 
         risk_level = 'alert' if risk_counts.get('alert', 0) > 0 else \
                      ('no_alert' if risk_counts.get('no_alert', 0) > 0 else None)
@@ -135,7 +137,7 @@ def dashboard():
             'latest_case': latest_case,
             'latest_prediction': latest_prediction,
             'year_total': year_total,
-            'trend': trend_data,
+            'trend': attach_predictions(regency.id, trend_data),
             'prediction_trend': prediction_trend,
             'threshold_trend': threshold_trend,
             'forecast_months': forecast_months,
@@ -200,7 +202,7 @@ def dashboard():
     provincial_forecast = []  # for chart
     forecast_table = []       # for table (per month → per regency)
     py, pm = base_y, base_m
-    for _ in range(3):
+    for _ in range(current_app.config.get('FORECAST_MONTHS', 12)):
         pm += 1
         if pm > 12:
             pm = 1; py += 1
@@ -231,11 +233,11 @@ def dashboard():
             })
         forecast_table.append({'month_label': month_label, 'rows': rows})
 
-    # Per-regency chart data (24 months actual + 3 forecast + threshold) for selector chart
+    # Per-regency chart data (actual months + forecast + threshold) for selector chart
     all_chart_data = []
     for reg in regencies:
         recent_cases = DengueCase.query.filter_by(regency_id=reg.id)\
-            .order_by(DengueCase.year.desc(), DengueCase.month.desc()).limit(24).all()
+            .order_by(DengueCase.year.desc(), DengueCase.month.desc()).limit(current_app.config.get('TREND_ACTUAL_MONTHS', 12)).all()
         monthly_trend_reg = [{'month': f"{c.year}-{c.month:02d}", 'cases': c.cases}
                               for c in reversed(recent_cases)]
 
@@ -246,7 +248,7 @@ def dashboard():
 
         pred_trend_reg = []
         cpy, cpm = ly, lm
-        for _ in range(3):
+        for _ in range(current_app.config.get('FORECAST_MONTHS', 12)):
             cpm += 1
             if cpm > 12:
                 cpm = 1; cpy += 1
@@ -286,7 +288,7 @@ def dashboard():
         all_chart_data.append({
             'regency_id': reg.id,
             'regency_name': reg.name,
-            'monthly_trend': monthly_trend_reg,
+            'monthly_trend': attach_predictions(reg.id, monthly_trend_reg),
             'prediction_trend': pred_trend_reg,
             'threshold_trend': thresh_reg,
         })

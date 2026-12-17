@@ -125,7 +125,7 @@
 </div>
 
 <!-- ===== FORECAST SUMMARY TABLE ===== -->
-{% if rf.forecast_months %}
+{% if rf.forecast_table_months %}
 <div class="card" style="margin-bottom:24px;">
   <div class="card-header">
     <h5 class="card-header-title">
@@ -147,7 +147,7 @@
         </tr>
       </thead>
       <tbody>
-        {% for fm in rf.forecast_months %}
+        {% for fm in rf.forecast_table_months %}
         <tr>
           <td><strong>{{ fm.month_name }} {{ fm.year }}</strong></td>
           {% if fm.prediction %}
@@ -179,7 +179,7 @@
 </div>
 {% endif %}
 
-<!-- ===== 3-MONTH FORECAST CARDS ===== -->
+<!-- ===== FORECAST CARDS ===== -->
 {% if rf.forecast_months %}
 <div class="grid-3" style="margin-bottom:24px;">
   {% for fm in rf.forecast_months %}
@@ -500,32 +500,9 @@
 
   // ---- Dataset 3: Forecast Average (indigo dashed, circle markers, forecast only) ----
   // Include last actual point for visual bridge
-  var forecastAvgData = actual.map(function(d, i) { return i === nActual - 1 ? d.cases : null; })
+  var forecastAvgData = actual.map(function(d, i) { return d.pred != null ? d.pred : (i === nActual - 1 ? d.cases : null); })
                               .concat(predRaw.map(function(d) { return d.cases; }));
 
-  // ---- Vertical separator plugin ----
-  var verticalSepPlugin = {
-    id: 'verticalSep',
-    afterDraw: function(chart) {
-      if (nActual >= labels.length) return;
-      var c = chart.ctx;
-      var xScale = chart.scales.x;
-      var x = (xScale.getPixelForValue(nActual - 1) + xScale.getPixelForValue(nActual)) / 2;
-      c.save();
-      c.beginPath();
-      c.moveTo(x, chart.chartArea.top);
-      c.lineTo(x, chart.chartArea.bottom);
-      c.strokeStyle = 'rgba(100,116,139,0.6)';
-      c.lineWidth = 1.5;
-      c.setLineDash([6, 4]);
-      c.stroke();
-      c.setLineDash([]);
-      c.fillStyle = 'rgba(100,116,139,0.75)';
-      c.font = '11px sans-serif';
-      c.fillText('Forecast →', x + 6, chart.chartArea.top + 14);
-      c.restore();
-    }
-  };
 
   var allDatasets = [
     // Threshold line (render under actual)
@@ -583,7 +560,7 @@
 
   new Chart(ctx, {
     type: 'line',
-    plugins: [verticalSepPlugin],
+    plugins: [DengueChart.forecastZone(nActual, labels, actual)],
     data: { labels: labels, datasets: allDatasets },
     options: {
       responsive: true,

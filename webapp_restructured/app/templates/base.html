@@ -368,6 +368,15 @@
 <!-- jQuery (optional, some templates use it) -->
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 
+<!-- Texts for the case-trend charts (used by DengueChart in main.js) -->
+<script>
+window.CHART_I18N = {
+  actualUntil: {{ t('chart.actual_until') | tojson }},
+  forecast: {{ t('chart.forecast') | tojson }},
+  monthsShort: {{ [t('month.january')[:3], t('month.february')[:3], t('month.march')[:3], t('month.april')[:3], t('month.may')[:3], t('month.june')[:3], t('month.july')[:3], t('month.august')[:3], t('month.september')[:3], t('month.october')[:3], t('month.november')[:3], t('month.december')[:3]] | tojson }}
+};
+</script>
+
 <!-- Custom JS -->
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 

@@ -127,7 +127,7 @@ class ClimateData(db.Model):
     cloud_cover = db.Column(db.Float)
     
     # Metadata
-    data_source = db.Column(db.String(50))  # 'nasa_power', 'openweather', 'manual'
+    data_source = db.Column(db.String(50))  # 'nasa_power' (current), 'openweather' (old rows), 'manual'
     fetched_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Unique constraint

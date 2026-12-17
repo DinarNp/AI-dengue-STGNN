@@ -104,7 +104,7 @@
         {{ t('common.data_up_to') }} <strong>{{ month_names[rf.latest_month - 1] }} {{ rf.latest_year }}</strong>
       </div>
 
-      <!-- 3-month forecast pills -->
+      <!-- Forecast pills -->
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
         {% for fm in rf.forecast_months %}
         {% if fm.prediction %}
@@ -189,31 +189,13 @@ var _tCases     = {{ t('page.risk_monitor.cases_suffix') | tojson }};
 
   var thresholdData = thresholdAll.slice();
 
-  var forecastAvgData = actual.map(function(d, i) { return i === nActual - 1 ? d.cases : null; })
+  var forecastAvgData = actual.map(function(d, i) { return d.pred != null ? d.pred : (i === nActual - 1 ? d.cases : null); })
                               .concat(predRaw.map(function(d) { return d.cases; }));
 
-  var verticalSepPlugin = {
-    id: 'verticalSep{{ loop.index }}',
-    afterDraw: function(chart) {
-      if (nActual >= labels.length) return;
-      var c = chart.ctx, xScale = chart.scales.x;
-      var x = (xScale.getPixelForValue(nActual - 1) + xScale.getPixelForValue(nActual)) / 2;
-      c.save();
-      c.beginPath();
-      c.moveTo(x, chart.chartArea.top);
-      c.lineTo(x, chart.chartArea.bottom);
-      c.strokeStyle = 'rgba(100,116,139,0.5)';
-      c.lineWidth = 1;
-      c.setLineDash([4, 3]);
-      c.stroke();
-      c.setLineDash([]);
-      c.restore();
-    }
-  };
 
   new Chart(el, {
     type: 'line',
-    plugins: [verticalSepPlugin],
+    plugins: [DengueChart.forecastZone(nActual, labels, actual, { compact: true })],
     data: {
       labels: labels,
       datasets: [

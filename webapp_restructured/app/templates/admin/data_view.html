@@ -524,7 +524,7 @@ function openClimateDetail(d) {
         d.wind_dir !== null ? `rotate(${d.wind_dir}deg)` : 'none';
 
     // Source
-    const srcMap = { openweather: 'OpenWeatherMap', modis: 'MODIS (NASA NEO)' };
+    const srcMap = { nasa_power: 'NASA POWER', gee_mod13a3: 'MODIS MOD13A3 (Google Earth Engine)', openweather: 'OpenWeatherMap', modis: 'MODIS (NASA NEO)' };
     document.getElementById('cdSource').textContent = srcMap[d.source] || d.source || 'N/A';
     document.getElementById('cdFetched').textContent = d.fetched || 'N/A';
 
@@ -615,7 +615,7 @@ function openNDVIDetail(e) {
     document.getElementById('ndCdInterpText').textContent = interpText;
 
     // Meta
-    const src = e.source === 'modis' ? 'MODIS (NASA NEO)' : (e.source || 'N/A');
+    const src = ({ modis: 'MODIS (NASA NEO)', gee_mod13a3: 'MODIS MOD13A3 (Google Earth Engine)' })[e.source] || e.source || 'N/A';
     document.getElementById('ndCdSource').textContent = src;
     document.getElementById('ndCdFetched').textContent = e.fetched || 'N/A';
     const imputedEl = document.getElementById('ndCdImputed');

@@ -20,15 +20,17 @@ class DataPipelineService:
     """
     Unified service to manage all data processing:
     1. Manual dengue case input
-    2. Automated climate data fetching
-    3. Automated NDVI processing
+    2. Climate data from NASA POWER (monthly point API)
+    3. NDVI from Google Earth Engine (MODIS MOD13A3, mean over each regency boundary)
     4. Automatic aggregation to monthly
     """
     
     def __init__(self, config):
         self.config = config
-        self.openweather_api_key = config.get('OPENWEATHER_API_KEY')
         self.api_delay = config.get('API_DELAY_SECONDS', 1.5)
+        self.nasa_power_url = config.get('NASA_POWER_MONTHLY_URL',
+                                         'https://power.larc.nasa.gov/api/temporal/monthly/point')
+        self.gee_project = config.get('GEE_PROJECT')
         
     # ==========================================
     # 1. DENGUE CASE MANAGEMENT
@@ -165,337 +167,284 @@ class DataPipelineService:
             }
     
     # ==========================================
-    # 2. CLIMATE DATA FETCHING (OpenWeatherMap only)
+    # 2. CLIMATE DATA (NASA POWER monthly point API)
     # ==========================================
 
+    # NASA POWER parameter -> ClimateData column. Same variables and units as
+    # dinkes_2013_2025/fetch_nasa_power_monthly.py, the data the model is trained on.
+    NASA_POWER_PARAMS = {
+        'T2M_MIN': 'temperature_min',      # deg C, lowest daily minimum in the month
+        'T2M_MAX': 'temperature_max',      # deg C, highest daily maximum in the month
+        'T2M': 'temperature_avg',          # deg C, monthly mean
+        'RH2M': 'humidity',                # %
+        'PRECTOTCORR': 'precipitation_total',  # mm/day, monthly mean of daily totals
+        'PS': 'pressure',                  # kPa -> converted to hPa
+        'WS10M': 'wind_speed',             # m/s
+        'WD10M': 'wind_direction',         # degrees
+        'CLOUD_AMT': 'cloud_cover',        # %
+    }
+
+    def _fetch_nasa_power(self, lat: float, lon: float, year_start: int, year_end: int,
+                          retries: int = 3) -> Dict:
+        """One NASA POWER monthly request for a point; returns {(year, month): {column: value}}.
+
+        Months not published yet come back as -999 and are returned as None.
+        """
+        import time
+        params = {
+            'parameters': ','.join(self.NASA_POWER_PARAMS),
+            'community': 'AG',
+            'latitude': round(lat, 4),
+            'longitude': round(lon, 4),
+            'start': year_start,
+            'end': year_end,
+            'format': 'JSON',
+        }
+        last_error = None
+        for attempt in range(1, retries + 1):
+            try:
+                resp = requests.get(self.nasa_power_url, params=params, timeout=120)
+                if resp.status_code == 200:
+                    break
+                last_error = f'HTTP {resp.status_code}: {resp.text[:200]}'
+            except requests.RequestException as e:
+                last_error = str(e)
+            time.sleep(self.api_delay * attempt)
+        else:
+            raise RuntimeError(f'NASA POWER request failed: {last_error}')
+
+        data = resp.json()
+        fill = data.get('header', {}).get('fill_value', -999.0)
+        out = {}
+        for param, series in data['properties']['parameter'].items():
+            col = self.NASA_POWER_PARAMS.get(param)
+            if col is None:
+                continue
+            for yyyymm, value in series.items():
+                y, m = int(yyyymm[:4]), int(yyyymm[4:])
+                if m == 13:  # annual value
+                    continue
+                v = None if value is None or value == fill else float(value)
+                if v is not None and col == 'pressure':
+                    v = round(v * 10, 2)  # kPa -> hPa
+                out.setdefault((y, m), {})[col] = v
+        return out
+
+    def _save_climate(self, regency_id: int, year: int, month: int, values: Dict) -> bool:
+        """Insert or update one ClimateData row; returns False if the month has no data."""
+        if not any(v is not None for v in values.values()):
+            return False
+        row = ClimateData.query.filter_by(regency_id=regency_id, year=year, month=month).first()
+        if row is None:
+            row = ClimateData(regency_id=regency_id, year=year, month=month)
+            db.session.add(row)
+        for col, val in values.items():
+            setattr(row, col, val)
+        row.data_source = 'nasa_power'
+        row.fetched_at = datetime.utcnow()
+        return True
+
     def fetch_climate_data_for_month(self, regency_id: int, year: int, month: int) -> Dict:
-        """
-        Fetch climate data for a specific regency and month using OpenWeatherMap
-        One Call API 3.0 day_summary endpoint (one call per day, then average).
-        Monthly aggregation matches convert_weekly_to_monthly.py: mean for all vars.
-        """
+        """Fetch one month of NASA POWER climate for one regency (at the regency's coordinates)."""
         try:
             regency = Regency.query.get(regency_id)
             if not regency:
                 return {'success': False, 'message': 'Regency not found'}
-
-            if not self.openweather_api_key:
-                return {'success': False, 'message': 'OpenWeatherMap API key not configured'}
-
-            start_date = datetime(year, month, 1)
-            end_date   = datetime(year + 1, 1, 1) - timedelta(days=1) if month == 12 \
-                         else datetime(year, month + 1, 1) - timedelta(days=1)
-
-            monthly_avg = self._fetch_openweather_month(
-                regency.latitude, regency.longitude, start_date, end_date
-            )
-
-            if not any(v is not None for v in monthly_avg.values()):
-                return {'success': False, 'message': 'OpenWeatherMap returned no data for this period'}
-
-            db_fields = {
-                'temperature_min':     monthly_avg.get('Temperature_Min'),
-                'temperature_max':     monthly_avg.get('Temperature_Max'),
-                'temperature_avg':     monthly_avg.get('Temperature_Avg'),
-                'humidity':            monthly_avg.get('Humidity'),
-                'precipitation_total': monthly_avg.get('Precipitation_Total'),
-                'pressure':            monthly_avg.get('Pressure'),
-                'wind_speed':          monthly_avg.get('Wind_Speed'),
-                'wind_direction':      monthly_avg.get('Wind_Direction'),
-                'cloud_cover':         monthly_avg.get('Cloud_Cover'),
-            }
-
-            existing = ClimateData.query.filter_by(
-                regency_id=regency_id, year=year, month=month
-            ).first()
-
-            if existing:
-                for col, val in db_fields.items():
-                    if val is not None:
-                        setattr(existing, col, val)
-                existing.data_source = 'openweather'
-                existing.fetched_at  = datetime.utcnow()
-            else:
-                db.session.add(ClimateData(
-                    regency_id=regency_id, year=year, month=month,
-                    data_source='openweather',
-                    **{k: v for k, v in db_fields.items() if v is not None}
-                ))
-
+            values = self._fetch_nasa_power(regency.latitude, regency.longitude, year, year).get((year, month), {})
+            if not self._save_climate(regency_id, year, month, values):
+                return {'success': False,
+                        'message': f'NASA POWER has not published {year}-{month:02d} yet'}
             db.session.commit()
-            return {'success': True, 'data': db_fields, 'source': 'openweather'}
-
+            missing = [k for k, v in values.items() if v is None]
+            return {'success': True, 'data': values, 'source': 'nasa_power', 'missing': missing}
         except Exception as e:
             db.session.rollback()
             return {'success': False, 'message': f'Error: {str(e)}'}
 
-    def _fetch_openweather_month(self, lat: float, lon: float,
-                                 start_date: datetime, end_date: datetime) -> Dict:
-        """
-        Call OpenWeatherMap One Call API 3.0 day_summary once per day for the
-        given date range, then average all daily values for the month.
+    def fetch_climate_range(self, year_start: int, year_end: int, user_id: Optional[int] = None,
+                            last_month: Optional[Tuple[int, int]] = None) -> Dict:
+        """Fetch NASA POWER climate for every month of year_start..year_end, all active regencies.
 
-        Endpoint: GET https://api.openweathermap.org/data/3.0/onecall/day_summary
-        Params  : lat, lon, date (YYYY-MM-DD), appid, units=metric
-
-        Response fields used:
-            temperature.min/max/afternoon → Temperature_Min/Max/Avg
-            humidity.afternoon            → Humidity
-            precipitation.total           → Precipitation_Total
-            pressure.afternoon            → Pressure
-            wind.max.speed/direction      → Wind_Speed/Direction
-            cloud_cover.afternoon         → Cloud_Cover
-
-        Aggregation matches convert_weekly_to_monthly.py: mean for all climate vars.
+        One request per regency. Months not published yet are skipped.
+        last_month=(year, month) stops at that month.
         """
         import time
-
-        url   = 'https://api.openweathermap.org/data/3.0/onecall/day_summary'
-        accum = {k: [] for k in [
-            'Temperature_Min', 'Temperature_Max', 'Temperature_Avg',
-            'Humidity', 'Precipitation_Total', 'Pressure',
-            'Wind_Speed', 'Wind_Direction', 'Cloud_Cover'
-        ]}
-
-        current = start_date
-        while current <= end_date:
-            try:
-                resp = requests.get(url, params={
-                    'lat':   lat,
-                    'lon':   lon,
-                    'date':  current.strftime('%Y-%m-%d'),
-                    'appid': self.openweather_api_key,
-                    'units': 'metric'   # Celsius, m/s, hPa
-                }, timeout=30)
-
-                if resp.status_code == 200:
-                    d = resp.json()
-
-                    temp   = d.get('temperature', {})
-                    hum    = d.get('humidity', {})
-                    pres   = d.get('pressure', {})
-                    wind   = d.get('wind', {}).get('max', {})
-                    cc     = d.get('cloud_cover', {})
-                    precip = d.get('precipitation', {})
-
-                    def _add(key, val):
-                        if val is not None:
-                            accum[key].append(val)
-
-                    _add('Temperature_Min',     temp.get('min'))
-                    _add('Temperature_Max',     temp.get('max'))
-                    _add('Temperature_Avg',     temp.get('afternoon'))
-                    _add('Humidity',            hum.get('afternoon'))
-                    _add('Pressure',            pres.get('afternoon'))
-                    _add('Wind_Speed',          wind.get('speed'))
-                    _add('Wind_Direction',      wind.get('direction'))
-                    _add('Cloud_Cover',         cc.get('afternoon'))
-                    _add('Precipitation_Total', precip.get('total'))
-
-                else:
-                    print(f"OpenWeatherMap {resp.status_code} for {current.strftime('%Y-%m-%d')}: {resp.text[:200]}")
-
-            except Exception as e:
-                print(f"OpenWeatherMap error for {current.strftime('%Y-%m-%d')}: {e}")
-
-            current += timedelta(days=1)
-            time.sleep(self.api_delay)
-
-        return {k: round(float(np.mean(v)), 4) if v else None for k, v in accum.items()}
-    
-    def fetch_all_climate_data(self, year: int, month: int, user_id: int) -> Dict:
-        """
-        Fetch climate data for all regencies for a specific month
-        One-click operation for admin
-        
-        Args:
-            year: Year
-            month: Month
-            user_id: User performing the operation
-            
-        Returns:
-            Dictionary with processing results
-        """
-        # Create processing log
-        log = DataProcessingLog(
-            user_id=user_id,
-            process_type='climate_fetch',
-            status='started',
-            details={'year': year, 'month': month}
-        )
+        log = DataProcessingLog(user_id=user_id, process_type='climate_fetch', status='started',
+                                details={'source': 'nasa_power', 'year_start': year_start, 'year_end': year_end})
         db.session.add(log)
         db.session.commit()
-        
-        results = {
-            'success': 0,
-            'failed': 0,
-            'errors': []
-        }
-        
+        results = {'success': 0, 'failed': 0, 'skipped_months': 0, 'errors': []}
         try:
-            regencies = Regency.query.filter_by(is_active=True).all()
-            
-            for regency in regencies:
+            for regency in Regency.query.filter_by(is_active=True).all():
+                try:
+                    data = self._fetch_nasa_power(regency.latitude, regency.longitude, year_start, year_end)
+                except Exception as e:
+                    results['failed'] += 1
+                    results['errors'].append(f'{regency.name}: {e}')
+                    continue
+                for (y, m), values in sorted(data.items()):
+                    if last_month and (y, m) > tuple(last_month):
+                        continue
+                    if self._save_climate(regency.id, y, m, values):
+                        results['success'] += 1
+                    else:
+                        results['skipped_months'] += 1
+                db.session.commit()
+                time.sleep(self.api_delay)
+            log.status = 'completed'
+            log.records_processed = results['success']
+        except Exception as e:
+            db.session.rollback()
+            log.status = 'failed'
+            log.error_message = str(e)
+            results['errors'].append(str(e))
+        log.completed_at = datetime.utcnow()
+        db.session.commit()
+        return results
+
+    def fetch_all_climate_data(self, year: int, month: int, user_id: int) -> Dict:
+        """
+        Fetch NASA POWER climate for all active regencies for one month.
+        One-click operation for admin.
+        """
+        log = DataProcessingLog(user_id=user_id, process_type='climate_fetch', status='started',
+                                details={'source': 'nasa_power', 'year': year, 'month': month})
+        db.session.add(log)
+        db.session.commit()
+        results = {'success': 0, 'failed': 0, 'errors': []}
+        try:
+            import time
+            for regency in Regency.query.filter_by(is_active=True).all():
                 result = self.fetch_climate_data_for_month(regency.id, year, month)
-                
                 if result['success']:
                     results['success'] += 1
                 else:
                     results['failed'] += 1
                     results['errors'].append(f"{regency.name}: {result['message']}")
-                
-                # Rate limiting
-                import time
                 time.sleep(self.api_delay)
-            
             log.status = 'completed'
             log.records_processed = results['success']
-            log.completed_at = datetime.utcnow()
-            db.session.commit()
-            
-            return results
-            
         except Exception as e:
             log.status = 'failed'
             log.error_message = str(e)
-            log.completed_at = datetime.utcnow()
-            db.session.commit()
-            
-            return {
-                'success': 0,
-                'failed': len(Regency.query.filter_by(is_active=True).all()),
-                'errors': [str(e)]
-            }
-    
+            results['errors'].append(str(e))
+        log.completed_at = datetime.utcnow()
+        db.session.commit()
+        return results
+
     # ==========================================
-    # 3. NDVI DATA PROCESSING
+    # 3. NDVI DATA (Google Earth Engine, MODIS MOD13A3)
     # ==========================================
-    
-    def _extract_ndvi_from_tiff(self, tiff_path: str, regencies) -> Dict:
+
+    GEE_COLLECTION = 'MODIS/061/MOD13A3'   # Terra monthly composite, 1 km
+    GEE_BOUNDARIES = 'FAO/GAUL/2015/level2'
+
+    def _ee(self):
+        import ee
+        if not self.gee_project:
+            raise RuntimeError('GEE_PROJECT is not configured (Google Cloud project registered for Earth Engine)')
+        ee.Initialize(project=self.gee_project)
+        return ee
+
+    def _fetch_ndvi_gee(self, regencies, start: Tuple[int, int], end: Tuple[int, int]) -> Dict:
+        """Mean NDVI over each regency's GAUL level-2 boundary for every month start..end.
+
+        Only pixels with SummaryQA 0 (good) or 1 (marginal) are used. Same method as
+        dinkes_2013_2025/fetch_gee_ndvi_monthly.py. Returns {(regency_id, year, month): ndvi or None}.
         """
-        Extract raw NDVI values for all regencies from a single GeoTIFF.
-        Uses same logic as NEO/get_ndvi_kabupaten.py:
-          - pixel value * 0.0001 → NDVI  (MODIS standard scaling)
-          - nodata pixels → None
-        Returns dict: {regency.id: float or None}
+        ee = self._ee()
+        gaul = ee.FeatureCollection(self.GEE_BOUNDARIES)
+        feats = []
+        for r in regencies:
+            point = ee.Geometry.Point([float(r.longitude), float(r.latitude)])
+            unit = ee.Feature(gaul.filterBounds(point).first())
+            feats.append(ee.Feature(unit.geometry(), {'regency_id': r.id}))
+        areas = ee.FeatureCollection(feats)
+
+        def qa_masked(img):
+            ndvi = img.select('NDVI').multiply(0.0001).updateMask(img.select('SummaryQA').lte(1)).rename('NDVI')
+            return ndvi.set('system:time_start', img.get('system:time_start'))
+
+        def per_month(img):
+            date = ee.Date(img.get('system:time_start'))
+            stats = img.reduceRegions(collection=areas, reducer=ee.Reducer.mean(), scale=1000)
+            return stats.map(lambda f: f.set({'year': date.get('year'), 'month': date.get('month')}).setGeometry(None))
+
+        end_excl = (end[0] + 1, 1) if end[1] == 12 else (end[0], end[1] + 1)
+        col = (ee.ImageCollection(self.GEE_COLLECTION)
+               .filterDate(f'{start[0]}-{start[1]:02d}-01', f'{end_excl[0]}-{end_excl[1]:02d}-01')
+               .map(qa_masked))
+        rows = col.map(per_month).flatten().getInfo()['features']
+        out = {}
+        for f in rows:
+            p = f['properties']
+            v = p.get('mean')
+            out[(int(p['regency_id']), int(p['year']), int(p['month']))] = None if v is None else round(float(v), 4)
+        return out
+
+    def fetch_ndvi_range(self, start: Tuple[int, int], end: Tuple[int, int],
+                         user_id: Optional[int] = None) -> Dict:
+        """Fetch monthly NDVI from Earth Engine for all active regencies, start..end inclusive.
+
+        Months with no usable pixel (fully cloudy) are filled by linear interpolation between
+        the nearest months with data for that regency (or the nearest month at the ends) and
+        stored with is_imputed=True. Months MODIS has not published yet are skipped.
         """
-        import rasterio
-        values = {}
-        with rasterio.open(tiff_path) as src:
-            band = src.read(1)
-            nodata = src.nodata
-            for regency in regencies:
-                try:
-                    row, col = src.index(regency.longitude, regency.latitude)
-                    if 0 <= row < src.height and 0 <= col < src.width:
-                        raw = band[row, col]
-                        if nodata is not None and raw == nodata:
-                            values[regency.id] = None
-                        else:
-                            ndvi = float(raw) * 0.0001
-                            values[regency.id] = ndvi if -1.0 <= ndvi <= 1.0 else None
-                    else:
-                        values[regency.id] = None
-                except Exception:
-                    values[regency.id] = None
-        return values
-
-    def process_ndvi_two_tiffs(self, tiff1_path: str, tiff2_path: str,
-                               year: int, month: int, user_id: int) -> Dict:
-        """
-        Process monthly NDVI from two GeoTIFF files (two 16-day composites per month).
-        Mirrors NEO/get_ndvi_kabupaten.py extraction + monthly average logic.
-
-        Steps:
-          1. Extract NDVI per regency from file 1
-          2. Extract NDVI per regency from file 2
-          3. Average the two values → monthly NDVI
-          4. Save/update NDVIData in DB
-
-        Args:
-            tiff1_path: Path to first GeoTIFF (first 16-day period)
-            tiff2_path: Path to second GeoTIFF (second 16-day period)
-            year: Target year
-            month: Target month
-            user_id: ID of user performing the upload
-
-        Returns:
-            Dictionary with processing results
-        """
-        try:
-            import rasterio  # noqa: confirm available
-        except ImportError:
-            return {
-                'success': 0,
-                'failed': 0,
-                'errors': ['rasterio is not installed. Run: pip install rasterio']
-            }
-
+        log = DataProcessingLog(user_id=user_id, process_type='ndvi_fetch', status='started',
+                                details={'source': 'gee_mod13a3', 'start': list(start), 'end': list(end)})
+        db.session.add(log)
+        db.session.commit()
+        results = {'success': 0, 'imputed': 0, 'failed': 0, 'errors': []}
         try:
             regencies = Regency.query.filter_by(is_active=True).all()
-
-            values1 = self._extract_ndvi_from_tiff(tiff1_path, regencies)
-            values2 = self._extract_ndvi_from_tiff(tiff2_path, regencies)
-
-            results = {'success': 0, 'failed': 0, 'errors': []}
-
-            for regency in regencies:
-                v1 = values1.get(regency.id)
-                v2 = values2.get(regency.id)
-
-                # Average: use available values; skip if both missing
-                available = [v for v in (v1, v2) if v is not None]
-                if not available:
-                    results['failed'] += 1
-                    results['errors'].append(f"{regency.name}: No valid NDVI pixels in either file")
-                    continue
-
-                monthly_ndvi = round(float(np.mean(available)), 4)
-
-                existing = NDVIData.query.filter_by(
-                    regency_id=regency.id, year=year, month=month
-                ).first()
-
-                if existing:
-                    existing.ndvi_value = monthly_ndvi
-                    existing.processing_date = datetime.utcnow()
-                    existing.is_imputed = False
-                    existing.data_source = 'modis'
+            values = self._fetch_ndvi_gee(regencies, start, end)
+            published = sorted({(y, m) for (_, y, m) in values})
+            if not published:
+                raise RuntimeError(f'No MOD13A3 images between {start} and {end} (not published yet?)')
+            for r in regencies:
+                s = pd.Series([values.get((r.id, y, m)) for (y, m) in published], dtype=float)
+                if s.notna().sum() == 0:
+                    # nothing usable in the range: fall back to the latest stored value
+                    filled = s
                 else:
-                    db.session.add(NDVIData(
-                        regency_id=regency.id,
-                        year=year,
-                        month=month,
-                        ndvi_value=monthly_ndvi,
-                        data_source='modis',
-                        is_imputed=False
-                    ))
-
-                results['success'] += 1
-
+                    filled = s.interpolate(limit_direction='both')
+                for (y, m), raw, val in zip(published, s, filled):
+                    if pd.isna(val):
+                        results['failed'] += 1
+                        results['errors'].append(f'{r.name} {y}-{m:02d}: no usable NDVI pixels')
+                        continue
+                    row = NDVIData.query.filter_by(regency_id=r.id, year=y, month=m).first()
+                    if row is None:
+                        row = NDVIData(regency_id=r.id, year=y, month=m, ndvi_value=float(val))
+                        db.session.add(row)
+                    row.ndvi_value = round(float(val), 4)
+                    row.is_imputed = bool(pd.isna(raw))
+                    row.data_source = 'gee_mod13a3'
+                    row.processing_date = datetime.utcnow()
+                    results['imputed' if pd.isna(raw) else 'success'] += 1
             db.session.commit()
-
-            log = DataProcessingLog(
-                user_id=user_id,
-                process_type='ndvi_process',
-                status='completed',
-                records_processed=results['success'],
-                details={'year': year, 'month': month},
-                completed_at=datetime.utcnow()
-            )
-            db.session.add(log)
-            db.session.commit()
-
-            return results
-
+            results['months'] = [f'{y}-{m:02d}' for (y, m) in published]
+            log.status = 'completed'
+            log.records_processed = results['success'] + results['imputed']
         except Exception as e:
             db.session.rollback()
-            return {
-                'success': 0,
-                'failed': 0,
-                'errors': [f'Error processing NDVI files: {str(e)}']
-            }
-    
+            log.status = 'failed'
+            log.error_message = str(e)
+            results['errors'].append(str(e))
+        log.completed_at = datetime.utcnow()
+        db.session.commit()
+        return results
+
+    def fetch_ndvi_month(self, year: int, month: int, user_id: Optional[int] = None) -> Dict:
+        """One-click NDVI fetch for one month. A fully cloudy month for a regency is
+        filled with that regency's most recent stored value (is_imputed=True)."""
+        results = self.fetch_ndvi_range((year, month), (year, month), user_id)
+        if results['failed']:
+            fill = self.impute_missing_ndvi(year, month)
+            if fill.get('success'):
+                results['imputed'] += fill.get('imputed', 0)
+                results['failed'] -= fill.get('imputed', 0)
+        return results
     def impute_missing_ndvi(self, year: int, month: int) -> Dict:
         """
         Fill missing NDVI values using forward/backward fill
@@ -620,7 +569,7 @@ class DataPipelineService:
                             'NDVI': ndvi.ndvi_value if ndvi else None,
                             'Cloud_Cover': climate.cloud_cover if climate else None,
                             'Humidity': climate.humidity if climate else None,
-                            'Precipitation': climate.precipitation if climate else None,
+                            'Precipitation_Total': climate.precipitation_total if climate else None,
                             'Temperature_Min': climate.temperature_min if climate else None,
                             'Temperature_Max': climate.temperature_max if climate else None,
                             'Temperature_Avg': climate.temperature_avg if climate else None,

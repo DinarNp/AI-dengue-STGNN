@@ -115,7 +115,7 @@
 </div>
 {% endif %}
 
-<!-- ===== 3-MONTH FORECAST TABLE ===== -->
+<!-- ===== FORECAST TABLE ===== -->
 {% if forecast_table %}
 <div class="card mb-20">
   <div class="card-header">
@@ -217,7 +217,7 @@
         {% endif %}
       </div>
 
-      <!-- 3-month forecast pills (clickable → full analysis) -->
+      <!-- Forecast pills (clickable → full analysis) -->
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
         {% for fm in data.forecast_months %}
         {% if fm.prediction %}
@@ -305,7 +305,7 @@ function buildChart(idx) {
 
   var thresholdData = thresholdAll.slice();
 
-  var forecastAvgData = actual.map(function(d, i) { return i === nActual - 1 ? d.cases : null; })
+  var forecastAvgData = actual.map(function(d, i) { return d.pred != null ? d.pred : (i === nActual - 1 ? d.cases : null); })
                               .concat(predRaw.map(function(d) { return d.cases; }));
 
   var firstMonth = labels[0] || '';
@@ -313,27 +313,6 @@ function buildChart(idx) {
   var rangeEl = document.getElementById('chartRangeLabel');
   if (rangeEl) rangeEl.textContent = firstMonth + ' – ' + lastPred;
 
-  var verticalSepPlugin = {
-    id: 'verticalSepProv',
-    afterDraw: function(chart) {
-      if (nActual >= labels.length) return;
-      var c = chart.ctx, xScale = chart.scales.x;
-      var x = (xScale.getPixelForValue(nActual - 1) + xScale.getPixelForValue(nActual)) / 2;
-      c.save();
-      c.beginPath();
-      c.moveTo(x, chart.chartArea.top);
-      c.lineTo(x, chart.chartArea.bottom);
-      c.strokeStyle = 'rgba(100,116,139,0.6)';
-      c.lineWidth = 1.5;
-      c.setLineDash([6, 4]);
-      c.stroke();
-      c.setLineDash([]);
-      c.fillStyle = 'rgba(100,116,139,0.75)';
-      c.font = '11px sans-serif';
-      c.fillText(_tForecast + ' →', x + 6, chart.chartArea.top + 14);
-      c.restore();
-    }
-  };
 
   if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
 
@@ -342,7 +321,7 @@ function buildChart(idx) {
 
   chartInstance = new Chart(ctx, {
     type: 'line',
-    plugins: [verticalSepPlugin],
+    plugins: [DengueChart.forecastZone(nActual, labels, actual)],
     data: {
       labels: labels,
       datasets: [
@@ -449,31 +428,13 @@ function buildChart(idx) {
 
   var thresholdData = thresholdAll.slice();
 
-  var forecastAvgData = actual.map(function(d, i) { return i === nActual - 1 ? d.cases : null; })
+  var forecastAvgData = actual.map(function(d, i) { return d.pred != null ? d.pred : (i === nActual - 1 ? d.cases : null); })
                               .concat(predRaw.map(function(d) { return d.cases; }));
 
-  var verticalSepPlugin = {
-    id: 'verticalSep{{ loop.index }}',
-    afterDraw: function(chart) {
-      if (nActual >= labels.length) return;
-      var c = chart.ctx, xScale = chart.scales.x;
-      var x = (xScale.getPixelForValue(nActual - 1) + xScale.getPixelForValue(nActual)) / 2;
-      c.save();
-      c.beginPath();
-      c.moveTo(x, chart.chartArea.top);
-      c.lineTo(x, chart.chartArea.bottom);
-      c.strokeStyle = 'rgba(100,116,139,0.5)';
-      c.lineWidth = 1;
-      c.setLineDash([4, 3]);
-      c.stroke();
-      c.setLineDash([]);
-      c.restore();
-    }
-  };
 
   new Chart(el, {
     type: 'line',
-    plugins: [verticalSepPlugin],
+    plugins: [DengueChart.forecastZone(nActual, labels, actual)],
     data: {
       labels: labels,
       datasets: [

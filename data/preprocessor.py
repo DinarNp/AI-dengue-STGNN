@@ -508,10 +508,26 @@ class DengueDataPreprocessor:
 
         return adaptive_config
 
+    @staticmethod
+    def detect_data_frequency(df: pd.DataFrame) -> str:
+        """Return 'weekly', 'monthly' or 'unknown' from the time columns.
+
+        Must run on the input data, before create_date_features: that step adds
+        Week = 0 to monthly data and Month to weekly data.
+        """
+        if 'Week' in df.columns and (pd.to_numeric(df['Week'], errors='coerce').fillna(0) > 0).any():
+            return 'weekly'
+        if 'Month' in df.columns:
+            return 'monthly'
+        return 'unknown'
+
     def preprocess_data(self, df: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray, Dict]:
         """Complete preprocessing pipeline with adaptive target normalization - FIXED VERSION"""
         print("Starting adaptive data preprocessing...")
-        
+
+        data_frequency = self.detect_data_frequency(df)
+        print(f"📅 Data frequency: {data_frequency}")
+
         # Create features
         df = self.create_date_features(df)
         df = self.create_lag_features(df)
@@ -663,7 +679,8 @@ class DengueDataPreprocessor:
             'location_coords': location_coords,
             'target_transform': transform_info['type'],
             'target_stats': transform_info,
-            'adaptive_config': adaptive_config
+            'adaptive_config': adaptive_config,
+            'data_frequency': data_frequency
         }
         
         print(f"✅ Preprocessing complete:")

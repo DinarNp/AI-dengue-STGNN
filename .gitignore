@@ -14,3 +14,5 @@ get_climate_data_v3.py
 *.pth
 *.pt
 *.db
+webapp_restructured_backup/
+webapp_restructured/data/processed/predictions_export_*.csv

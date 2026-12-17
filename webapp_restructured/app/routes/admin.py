@@ -2,12 +2,13 @@
 Admin Routes
 Routes for admin users to manage data and system
 """
-from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for, send_file
+from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for, send_file, current_app
 from flask_login import current_user
 import os
 from datetime import datetime
 from werkzeug.utils import secure_filename
 
+from ..services.trend import attach_predictions
 from ..models import db, Regency, DengueCase, ClimateData, NDVIData, ModelVersion, DataProcessingLog, Prediction
 from ..services.auth import admin_required
 from ..i18n import get_lang, make_t
@@ -47,7 +48,7 @@ def dashboard():
     all_chart_data = []
     for reg in regencies_list:
         recent_cases = DengueCase.query.filter_by(regency_id=reg.id)\
-            .order_by(DengueCase.year.desc(), DengueCase.month.desc()).limit(24).all()
+            .order_by(DengueCase.year.desc(), DengueCase.month.desc()).limit(current_app.config.get('TREND_ACTUAL_MONTHS', 12)).all()
         monthly_trend = [{'month': f"{c.year}-{c.month:02d}", 'cases': c.cases}
                          for c in reversed(recent_cases)]
 
@@ -59,7 +60,7 @@ def dashboard():
 
         prediction_trend = []
         py, pm = ly, lm
-        for _ in range(3):
+        for _ in range(current_app.config.get('FORECAST_MONTHS', 12)):
             pm += 1
             if pm > 12:
                 pm = 1
@@ -101,7 +102,7 @@ def dashboard():
         all_chart_data.append({
             'regency_id': reg.id,
             'regency_name': reg.name,
-            'monthly_trend': monthly_trend,
+            'monthly_trend': attach_predictions(reg.id, monthly_trend),
             'prediction_trend': prediction_trend,
             'threshold_trend': threshold_trend,
         })
@@ -286,49 +287,23 @@ def fetch_climate_data():
         return jsonify({'success': False, 'message': str(e)}), 400
 
 
-@admin.route('/data/ndvi/upload', methods=['POST'])
+@admin.route('/data/ndvi/fetch', methods=['POST'])
 @admin_required
-def upload_ndvi_data():
+def fetch_ndvi_data():
     """
-    Upload two GeoTIFF files for a month and extract monthly NDVI per regency.
-    The two files correspond to the two 16-day MODIS composites in a month
-    (from https://neo.gsfc.nasa.gov/archive/geotiff/MOD_NDVI_16/).
-    Monthly NDVI = average of the two extracted values per regency.
+    Fetch monthly NDVI for all regencies from Google Earth Engine (MODIS MOD13A3):
+    mean over each regency boundary, cloudy pixels removed. A fully cloudy month is
+    filled with the regency's latest value and flagged as imputed.
     """
     try:
-        file1 = request.files.get('file1')
-        file2 = request.files.get('file2')
-        year  = request.form.get('year')
-        month = request.form.get('month')
-
-        if not file1 or not file2:
-            return jsonify({'success': False, 'message': 'Both GeoTIFF files are required'}), 400
-        if not year or not month:
-            return jsonify({'success': False, 'message': 'Year and month are required'}), 400
-
-        year  = int(year)
-        month = int(month)
-
-        upload_folder = current_app.config.get('UPLOAD_FOLDER', '/tmp')
-        os.makedirs(upload_folder, exist_ok=True)
-
-        path1 = os.path.join(upload_folder, secure_filename(file1.filename))
-        path2 = os.path.join(upload_folder, secure_filename(file2.filename))
-        file1.save(path1)
-        file2.save(path2)
-
-        try:
-            pipeline = DataPipelineService(current_app.config)
-            result = pipeline.process_ndvi_two_tiffs(path1, path2, year, month, current_user.id)
-        finally:
-            for p in (path1, path2):
-                if os.path.exists(p):
-                    os.remove(p)
-
+        data = request.get_json()
+        year = int(data['year'])
+        month = int(data['month'])
+        pipeline = DataPipelineService(current_app.config)
+        result = pipeline.fetch_ndvi_month(year, month, current_user.id)
         return jsonify(result)
-
     except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 400
+        return jsonify({'success': 0, 'failed': 0, 'errors': [str(e)]}), 400
 
 
 @admin.route('/data/export', methods=['POST'])
@@ -426,28 +401,10 @@ def upload_model():
 @admin.route('/model/activate/<int:model_id>', methods=['POST'])
 @admin_required
 def activate_model(model_id):
-    """Activate a model version"""
+    """Activate a model version (refuses files that are not full STGNN checkpoints)"""
     try:
-        # Deactivate all models
-        ModelVersion.query.update({'is_active': False})
-        
-        # Activate selected model
-        model = ModelVersion.query.get(model_id)
-        if not model:
-            return jsonify({'success': False, 'message': 'Model not found'}), 404
-        
-        model.is_active = True
-        db.session.commit()
-        
-        # Reload model in prediction service
-        prediction_service = PredictionService(current_app.config)
-        prediction_service.load_active_model()
-        
-        return jsonify({
-            'success': True,
-            'message': f'Model {model.version_name} activated'
-        })
-        
+        result = TrainingService(current_app.config).activate_model(model_id)
+        return jsonify(result), (200 if result['success'] else 400)
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'message': str(e)}), 400
@@ -850,9 +807,18 @@ def predictions_manage():
     # Get active model
     active_model = ModelVersion.query.filter_by(is_active=True).first()
     
+    # Last month with actual cases for every regency (default start for "next months")
+    n_regencies = Regency.query.filter_by(is_active=True).count()
+    complete = db.session.query(DengueCase.year, DengueCase.month).group_by(
+        DengueCase.year, DengueCase.month).having(db.func.count(DengueCase.id) >= n_regencies).order_by(
+        DengueCase.year.desc(), DengueCase.month.desc()).first()
+    latest_year, latest_month = (complete.year, complete.month) if complete else (datetime.now().year, 1)
+
     return render_template('admin/predictions_manage.html',
                          recent_predictions=recent_predictions,
-                         active_model=active_model)
+                         active_model=active_model,
+                         latest_year=latest_year, latest_month=latest_month,
+                         forecast_months_n=current_app.config.get('FORECAST_MONTHS', 12))
 
 
 @admin.route('/predictions/generate-next-months', methods=['POST'])
@@ -863,7 +829,7 @@ def generate_next_months():
         data = request.get_json()
         from_year  = int(data['from_year'])
         from_month = int(data['from_month'])
-        n_months   = int(data.get('n_months', 3))
+        n_months   = int(data.get('n_months', current_app.config.get('FORECAST_MONTHS', 12)))
 
         prediction_service = PredictionService(current_app.config)
         result = prediction_service.predict_next_n_months(from_year, from_month, n_months)
@@ -1028,7 +994,7 @@ def _build_regency_forecast(regency):
 
     forecast_months = []
     py, pm = latest_year, latest_month
-    for _ in range(3):
+    for _ in range(current_app.config.get('FORECAST_MONTHS', 12)):
         pm += 1
         if pm > 12:
             pm = 1
@@ -1075,6 +1041,10 @@ def _build_regency_forecast(regency):
             'regional_analysis': regional,
         })
 
+    # All forecast months for the chart and summary table; the first few for the cards and badge
+    forecast_table_months = forecast_months
+    forecast_months = forecast_months[:current_app.config.get('FORECAST_CARD_MONTHS', 3)]
+
     risk_counts = {'alert': 0, 'no_alert': 0}
     for fm in forecast_months:
         if fm['prediction']:
@@ -1087,12 +1057,12 @@ def _build_regency_forecast(regency):
     import numpy as _np
 
     recent_cases = DengueCase.query.filter_by(regency_id=regency.id)\
-        .order_by(DengueCase.year.desc(), DengueCase.month.desc()).limit(24).all()
+        .order_by(DengueCase.year.desc(), DengueCase.month.desc()).limit(current_app.config.get('TREND_ACTUAL_MONTHS', 12)).all()
     monthly_trend = [{'month': f"{c.year}-{c.month:02d}", 'cases': c.cases} for c in reversed(recent_cases)]
     prediction_trend = [
         {'month': f"{fm['year']}-{fm['month']:02d}",
          'cases': round(float(fm['prediction'].predicted_cases), 1) if fm['prediction'] else None}
-        for fm in forecast_months
+        for fm in forecast_table_months
     ]
 
     # Threshold (mean + 1.25 SD) for every month on the chart (historical + forecast)
@@ -1117,7 +1087,7 @@ def _build_regency_forecast(regency):
             threshold_trend.append(round(float(vals[0]), 1))
         else:
             threshold_trend.append(None)
-    for fm in forecast_months:
+    for fm in forecast_table_months:
         pred = fm['prediction']
         if pred and pred.alert_threshold is not None:
             threshold_trend.append(round(float(pred.alert_threshold), 1))
@@ -1129,9 +1099,10 @@ def _build_regency_forecast(regency):
         'latest_year': latest_year,
         'latest_month': latest_month,
         'forecast_months': forecast_months,
+        'forecast_table_months': forecast_table_months,
         'risk_counts': risk_counts,
         'risk_level': risk_level,
-        'monthly_trend': monthly_trend,
+        'monthly_trend': attach_predictions(regency.id, monthly_trend),
         'prediction_trend': prediction_trend,
         'threshold_trend': threshold_trend,
     }
@@ -1157,7 +1128,7 @@ def risk_monitor():
         _t_rm = make_t(get_lang())
         forecast_months_summary = []
         py, pm = latest_year, latest_month
-        for _ in range(3):
+        for _ in range(current_app.config.get('FORECAST_MONTHS', 12)):
             pm += 1
             if pm > 12:
                 pm = 1
@@ -1168,6 +1139,9 @@ def risk_monitor():
                 'month_name': _t_rm('month.' + _MONTH_KEYS[pm - 1]),
                 'prediction': pred,
             })
+
+        forecast_months_all = forecast_months_summary
+        forecast_months_summary = forecast_months_summary[:current_app.config.get('FORECAST_CARD_MONTHS', 3)]
 
         risk_counts = {'alert': 0, 'no_alert': 0}
         for fm in forecast_months_summary:
@@ -1180,12 +1154,12 @@ def risk_monitor():
 
         import numpy as _np_rm
         recent_cases = DengueCase.query.filter_by(regency_id=regency.id)\
-            .order_by(DengueCase.year.desc(), DengueCase.month.desc()).limit(24).all()
+            .order_by(DengueCase.year.desc(), DengueCase.month.desc()).limit(current_app.config.get('TREND_ACTUAL_MONTHS', 12)).all()
         monthly_trend = [{'month': f"{c.year}-{c.month:02d}", 'cases': c.cases} for c in reversed(recent_cases)]
         prediction_trend = [
             {'month': f"{fm['year']}-{fm['month']:02d}",
              'cases': round(float(fm['prediction'].predicted_cases), 1) if fm['prediction'] else None}
-            for fm in forecast_months_summary
+            for fm in forecast_months_all
         ]
 
         threshold_trend = []
@@ -1207,7 +1181,7 @@ def risk_monitor():
                 threshold_trend.append(round(float(vals[0]), 1))
             else:
                 threshold_trend.append(None)
-        for fm in forecast_months_summary:
+        for fm in forecast_months_all:
             pred_t = fm['prediction']
             if pred_t and pred_t.alert_threshold is not None:
                 threshold_trend.append(round(float(pred_t.alert_threshold), 1))
@@ -1221,7 +1195,7 @@ def risk_monitor():
             'forecast_months': forecast_months_summary,
             'risk_counts': risk_counts,
             'risk_level': risk_level,
-            'monthly_trend': monthly_trend,
+            'monthly_trend': attach_predictions(regency.id, monthly_trend),
             'prediction_trend': prediction_trend,
             'threshold_trend': threshold_trend,
         })

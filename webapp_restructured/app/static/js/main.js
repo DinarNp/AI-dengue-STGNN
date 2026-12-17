@@ -539,3 +539,67 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 });
+
+/* ------------------------------------------------------------------
+ * Shared pieces for the case-trend charts (Chart.js)
+ *   DengueChart.forecastZone(nActual, labels, actual, {compact})
+ *       -> plugin: shades the predicted months and marks where actual data ends
+ * Texts come from window.CHART_I18N (set in base.html).
+ * ------------------------------------------------------------------ */
+window.DengueChart = (function() {
+  var I = function() { return window.CHART_I18N || {}; };
+  var zoneId = 0;
+
+  function monthLabel(ym) {
+    if (!ym) return '';
+    var p = String(ym).split('-');
+    var names = I().monthsShort || [];
+    return (names[parseInt(p[1], 10) - 1] || p[1]) + ' ' + p[0];
+  }
+
+  function forecastZone(nActual, labels, actual, opts) {
+    opts = opts || {};
+    zoneId += 1;
+    function xSplit(chart) {
+      var xs = chart.scales.x;
+      return (xs.getPixelForValue(nActual - 1) + xs.getPixelForValue(nActual)) / 2;
+    }
+    return {
+      id: 'forecastZone' + zoneId,
+      beforeDatasetsDraw: function(chart) {
+        if (!nActual || nActual >= labels.length) return;
+        var c = chart.ctx, a = chart.chartArea, x = xSplit(chart);
+        c.save();
+        c.fillStyle = 'rgba(99,102,241,0.06)';
+        c.fillRect(x, a.top, a.right - x, a.bottom - a.top);
+        c.restore();
+      },
+      afterDraw: function(chart) {
+        if (!nActual || nActual >= labels.length) return;
+        var c = chart.ctx, a = chart.chartArea, x = xSplit(chart);
+        c.save();
+        c.beginPath();
+        c.moveTo(x, a.top);
+        c.lineTo(x, a.bottom);
+        c.strokeStyle = 'rgba(100,116,139,0.6)';
+        c.lineWidth = opts.compact ? 1 : 1.5;
+        c.setLineDash([6, 4]);
+        c.stroke();
+        c.setLineDash([]);
+        if (!opts.compact) {
+          c.font = '11px sans-serif';
+          c.fillStyle = 'rgba(71,85,105,0.9)';
+          var last = actual && actual.length ? actual[actual.length - 1].month : labels[nActual - 1];
+          c.textAlign = 'right';
+          c.fillText((I().actualUntil || 'Actual data up to') + ' ' + monthLabel(last), x - 6, a.top + 14);
+          c.textAlign = 'left';
+          c.fillStyle = 'rgba(79,70,229,0.9)';
+          c.fillText((I().forecast || 'Forecast') + ' →', x + 6, a.top + 14);
+        }
+        c.restore();
+      }
+    };
+  }
+
+  return { forecastZone: forecastZone, monthLabel: monthLabel };
+})();

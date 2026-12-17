@@ -85,21 +85,29 @@
       <div id="singleResult" class="mt-16"></div>
     </div>
 
-    <!-- Next 3 Months -->
+    <!-- Next N Months -->
     <div class="tab-panel" id="tabNextMonths">
       <p class="text-muted" style="font-size:13px;margin-bottom:12px;">
         {{ t('page.predictions.latest_desc1') }} <strong>{{ t('page.predictions.latest_desc2') }}</strong>. {{ t('page.predictions.latest_desc3') }}
       </p>
-      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;max-width:520px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end;max-width:700px;">
         <div class="form-group" style="margin-bottom:0;">
           <label class="form-label">{{ t('page.predictions.latest_data_year') }}</label>
-          <input type="number" id="nextYear" class="form-control" value="2026" min="2020" max="2030">
+          <input type="number" id="nextYear" class="form-control" value="{{ latest_year }}" min="2020" max="2030">
         </div>
         <div class="form-group" style="margin-bottom:0;">
           <label class="form-label">{{ t('page.predictions.latest_data_month') }}</label>
           <select id="nextMonth" class="form-select">
             {% for m, key in [(1,'january'),(2,'february'),(3,'march'),(4,'april'),(5,'may'),(6,'june'),(7,'july'),(8,'august'),(9,'september'),(10,'october'),(11,'november'),(12,'december')] %}
-            <option value="{{ m }}" {% if m == 3 %}selected{% endif %}>{{ t('month.' + key) }}</option>
+            <option value="{{ m }}" {% if m == latest_month %}selected{% endif %}>{{ t('month.' + key) }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">{{ t('page.predictions.n_months') }}</label>
+          <select id="nextN" class="form-select">
+            {% for n in range(1, 13) %}
+            <option value="{{ n }}" {% if n == forecast_months_n %}selected{% endif %}>{{ n }}</option>
             {% endfor %}
           </select>
         </div>
@@ -353,7 +361,7 @@ function generateNextMonths() {
   fetch('/admin/predictions/generate-next-months', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from_year: parseInt(fromYear), from_month: parseInt(fromMonth), n_months: 3 })
+    body: JSON.stringify({ from_year: parseInt(fromYear), from_month: parseInt(fromMonth), n_months: parseInt(document.getElementById('nextN').value) })
   })
   .then(function(r) { return r.json(); })
   .then(function(data) {

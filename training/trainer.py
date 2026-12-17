@@ -10,6 +10,7 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
 from typing import Dict, Tuple
 from data.dataset import DengueDataset, collate_fn
+import copy
 import os
 import traceback
 
@@ -386,15 +387,27 @@ class DengueTrainer:
         self._verify_split_quality(targets, train_targets, val_targets, test_targets)
         
         # ✅ Create datasets - they will now work correctly
-        # Detect if monthly data by checking samples per node (<= 60 suggests monthly)
-        is_monthly_data = samples_per_node <= 60
+        # Monthly vs weekly comes from the preprocessor, which reads the
+        # Week/Month columns. The old rule (<= 60 rows per region = monthly)
+        # treated long monthly series (e.g. 2013-2025, 156 months) as weekly;
+        # it is kept only as a fallback for metadata without the field.
+        data_frequency = metadata.get('data_frequency', 'unknown')
+        if data_frequency in ('monthly', 'weekly'):
+            is_monthly_data = data_frequency == 'monthly'
+        else:
+            is_monthly_data = samples_per_node <= 60
+            print(f"   ⚠️ Data frequency unknown - guessing from {samples_per_node} rows per region "
+                  f"({'monthly' if is_monthly_data else 'weekly'})")
         if is_monthly_data:
             window_size = getattr(self.config, 'WINDOW_SIZE_MONTHLY', 4)
-            print(f"   📅 Detected MONTHLY data - using reduced window size: {window_size}")
+            # 1 step = 1 month ahead, matching how app/services/prediction.py
+            # uses the model (previous WINDOW months -> the next month).
+            forecast_horizon = getattr(self.config, 'FORECAST_HORIZON_MONTHLY', 1)
+            print(f"   📅 Detected MONTHLY data - window size: {window_size}, horizon: {forecast_horizon}")
         else:
             window_size = self.config.WINDOW_SIZE
-            print(f"   📅 Detected WEEKLY data - using standard window size: {window_size}")
-        forecast_horizon = self.config.FORECAST_HORIZON
+            forecast_horizon = self.config.FORECAST_HORIZON
+            print(f"   📅 Detected WEEKLY data - window size: {window_size}, horizon: {forecast_horizon}")
         
         train_dataset = DengueDataset(train_features, train_targets, metadata,
                                      window_size, forecast_horizon)
@@ -794,20 +807,57 @@ class DengueTrainer:
         # Move model to device
         model = model.to(self.device)
         adj_matrix = adj_matrix.to(self.device)
-        
+
+        # Collapse guard. The count head ends in a ReLU; if its input turns
+        # negative for every sample, the ReLU outputs 0 with zero gradient and
+        # the model predicts 0 cases forever (seen in ~1 of 4 runs). When every
+        # validation prediction is exactly 0 for COLLAPSE_PATIENCE epochs in a
+        # row, re-initialise the weights and start over.
+        collapse_patience = getattr(self.config, 'COLLAPSE_PATIENCE', 10)
+        max_restarts = getattr(self.config, 'MAX_COLLAPSE_RESTARTS', 5)
+
+        for attempt in range(max_restarts + 1):
+            if attempt > 0:
+                print(f"🔁 Collapse restart {attempt}/{max_restarts}: re-initialising weights")
+                self._reinitialize_weights(model)
+            result = self._train_attempt(model, train_loader, val_loader, adj_matrix,
+                                         lr, weight_decay, epochs, patience, collapse_patience)
+            if result is not None:
+                model, history = result
+                history['collapse_restarts'] = attempt
+                return model, history
+
+        raise RuntimeError(
+            f"Training collapsed (model predicts 0 for every sample) in {max_restarts + 1} "
+            f"attempts. Check the training data or lower the learning rate."
+        )
+
+    @staticmethod
+    def _reinitialize_weights(model: nn.Module):
+        """Fresh random weights, the same way a newly constructed model gets them."""
+        for m in model.modules():
+            if m is not model and hasattr(m, 'reset_parameters'):
+                m.reset_parameters()
+        if hasattr(model, '_initialize_weights'):
+            model._initialize_weights()
+
+    def _train_attempt(self, model, train_loader, val_loader, adj_matrix,
+                       lr, weight_decay, epochs, patience, collapse_patience):
+        """One training run. Returns (model, history), or None if the model collapsed."""
         # Initialize optimizer
         optimizer = optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
-        
+
         # Learning rate scheduler
         scheduler = optim.lr_scheduler.ReduceLROnPlateau(
             optimizer, mode='min', patience=max(5, patience//3), factor=0.5
         )
-        
+
         best_val_loss = float('inf')
         best_model_state = None
         best_epoch = 0
         patience_counter = 0
-        
+        all_zero_epochs = 0
+
         history = {
             'train_loss': [],
             'val_loss': [],
@@ -816,9 +866,9 @@ class DengueTrainer:
             'val_r2': [],       # ← ADD THIS
             'learning_rates': [] # ← ADD THIS (optional but useful)
         }
-        
+
         print(f"\n🚀 Starting training for {epochs} epochs...")
-        
+
         for epoch in range(epochs):
             # Train
             train_loss = self.train_epoch(model, train_loader, optimizer, adj_matrix)
@@ -837,14 +887,25 @@ class DengueTrainer:
             history['val_rmse'].append(float(val_metrics.get('rmse', float('inf'))))
             history['val_r2'].append(float(val_metrics.get('r2', -float('inf'))))
             history['learning_rates'].append(float(optimizer.param_groups[0]['lr']))
-        
+
+            # Collapse check: every validation prediction exactly 0
+            pred_max = val_metrics.get('prediction_stats', {}).get('pred_max')
+            all_zero_epochs = all_zero_epochs + 1 if pred_max is not None and pred_max <= 0 else 0
+            if all_zero_epochs >= collapse_patience:
+                print(f"⚠️ Collapsed: all validation predictions are 0 for "
+                      f"{all_zero_epochs} epochs (epoch {epoch + 1})")
+                return None
+
             # Learning rate scheduling
             scheduler.step(val_loss)
             
             # Early stopping
             if val_loss < best_val_loss:
                 best_val_loss = val_loss
-                best_model_state = model.state_dict().copy()
+                # Deep copy: state_dict() tensors share storage with the live
+                # parameters, so a shallow .copy() would track later updates
+                # and the "best" state restored below would be the last epoch.
+                best_model_state = copy.deepcopy(model.state_dict())
                 best_epoch = epoch + 1
                 patience_counter = 0
                 print(f"Epoch {epoch + 1}/{epochs} - "
